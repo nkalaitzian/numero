@@ -2,6 +2,10 @@
 // What players read under What's new, newest first. Every feature adds a release here (see AGENTS.md).
 const RELEASES = [
   {
+    version: "1.14", date: "2026-12-23", title: "How did I do?",
+    items: ["After a daily or a challenge game, see how far a simple computer player got with the same numbers."],
+  },
+  {
     version: "1.13", date: "2026-12-23", title: "Dark mode follows your device",
     items: ["If your device uses dark mode, so does the game, until you pick one with the button."],
   },

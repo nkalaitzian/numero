@@ -811,3 +811,20 @@ test("dark mode follows the device until the player picks one", async ({ page })
   await page.reload();
   await expect(page.locator("body")).not.toHaveClass(dark);
 });
+
+test("the computer player places numbers where the hints would", async ({ page }) => {
+  const score = (numbers) => page.evaluate((n) => window.computerScore(n, 10, 1000), numbers);
+  expect(await score(range(0, 10).map((n) => n * 100 + 50))).toBe(10);
+  // 500 takes row 5, the next five fill rows 6 to 10, one is skipped and the next ends it
+  expect(await score(range(500, 510))).toBe(6);
+});
+
+test("a challenge ends with the computer's score, a free game does not", async ({ page }) => {
+  await page.evaluate(() => { navigator.share = async () => {}; });
+  await page.click("#challengeButton");
+  await playOut(page);
+  await expect(page.locator("#endRival")).toHaveText(/The computer got \d+\/20 with these numbers\./);
+  await page.click("#playAgainButton");
+  await playOut(page);
+  await expect(page.locator("#endRival")).toBeHidden();
+});

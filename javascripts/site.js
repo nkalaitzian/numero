@@ -1,4 +1,5 @@
 // Numero: place random numbers into a list so it stays in order, lowest at the top.
+/* global RELEASES */
 
 const SPRING = "cubic-bezier(0.3, 1.5, 0.5, 1)";
 const PHONE = "(max-width: 640px)";
@@ -10,6 +11,8 @@ const DAILY_MAX = 1000;
 const GAME_URL = "https://nkalaitzian.github.io/numero/";
 // Tone loudness for muted, low, medium and high
 const GAINS = [0, 0.03, 0.08, 0.16];
+// The last release before What's new existed: players from then have everything up to it read
+const BEFORE_NEWS = "1.7";
 
 // Page elements, looked up once the page has loaded
 let numberTile = null;
@@ -52,6 +55,13 @@ window.onload = function () {
   showVolume();
   // The settings cookie is written on every visit, so it marks someone who has played
   const firstVisit = !readStored("seenHelp") && !getCookie("listSize");
+
+  document.getElementById("newsButton").addEventListener("click", showNews);
+  // Before anything is saved, as that is how a new player is told apart
+  if (!readStored("seen")) {
+    writeStored("seen", firstVisit ? RELEASES[0].version : BEFORE_NEWS);
+  }
+  showNewsCount();
 
   showHints = getCookie("hints") != "off";
   document.getElementById("hintsToggle").checked = showHints;
@@ -412,6 +422,50 @@ function showHelp() {
   document.getElementById("helpStats").textContent = `${mode}: ${statsText()}`;
   writeStored("seenHelp", true);
   document.getElementById("helpCard").showModal();
+}
+
+// ---- What's new ----
+
+// A version this build does not know, saved by a newer one, counts as read
+function unreadCount() {
+  const seen = readStored("seen");
+  return Math.max(0, RELEASES.findIndex((release) => release.version == seen));
+}
+
+function showNewsCount() {
+  const unread = unreadCount();
+  const count = document.getElementById("newsCount");
+  count.textContent = unread || "";
+  count.hidden = !unread;
+  const button = document.getElementById("newsButton");
+  button.classList.toggle("unread", unread > 0);
+  if (unread) {
+    button.setAttribute("aria-label", `What's new, ${unread} unread`);
+  } else {
+    button.removeAttribute("aria-label");
+  }
+}
+
+// Opening the card marks everything as read; the "New" tags stay until the next time
+function showNews() {
+  const unread = unreadCount();
+  const articles = RELEASES.map((release, i) => {
+    const date = new Date(`${release.date}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    return `<article class="${i < unread ? "unread" : ""}">
+      <p class="release-meta">v${release.version} · ${date}${i < unread ? "<span>New</span>" : ""}</p>
+      <b>${release.title}</b>
+      <ul>${release.items.map((item) => `<li>${item}</li>`).join("")}</ul>
+    </article>`;
+  });
+  if (unread) {
+    articles.splice(unread, 0, '<p class="earlier">Earlier updates</p>');
+    writeStored("seen", RELEASES[0].version);
+    showNewsCount();
+  }
+  const list = document.getElementById("newsList");
+  list.innerHTML = articles.join("");
+  document.getElementById("newsCard").showModal();
+  list.scrollTop = 0;
 }
 
 // ---- Sound ----

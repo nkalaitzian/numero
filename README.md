@@ -20,6 +20,8 @@ Fill every row and you win. If a number has no row to go in, the game is over.
 - **Sound:** short tones and, on phones that support it, vibration. Hover the speaker button at the top to set the volume, or press it to mute both.
 - **Stats:** games played, average score and win streak show when a game ends and under **?**, along with how to play.
 
+**What's new**, at the bottom of the page, lists what changed since your last visit.
+
 ## Daily challenge
 
 Press **Daily** to play the day's challenge: 20 rows, numbers 1 to 1000, and everyone gets the same numbers in the same order. You get one attempt a day. When it ends, **Share** a picture of your score and which rows you filled.

@@ -595,3 +595,27 @@ test("the volume bar works from the keyboard", async ({ page }) => {
   await page.keyboard.press("ArrowLeft");
   await expect(page.locator(".volume")).toHaveAttribute("data-level", "1");
 });
+
+test.describe("what's new", () => {
+  const button = "#newsButton";
+
+  test("a returning player has one release to read, until the card is opened", async ({ page }) => {
+    await expect(page.locator(button)).toHaveAccessibleName("What's new, 1 unread");
+    await page.click(button);
+    await expect(page.locator("#newsList article.unread")).toHaveCount(1);
+    await expect(page.locator("#newsList .earlier")).toBeVisible();
+    await page.click("#closeNewsButton");
+    await expect(page.locator(button)).toHaveText("What's new");
+    await page.reload();
+    await expect(page.locator(button)).toHaveText("What's new");
+  });
+
+  test("a brand-new player has nothing unread", async ({ page }) => {
+    // Runs after the setup that marks the player as returning
+    await page.addInitScript(() => localStorage.clear());
+    await page.context().clearCookies();
+    await page.reload();
+    await page.click("#closeHelpButton");
+    await expect(page.locator(button)).toHaveText("What's new");
+  });
+});

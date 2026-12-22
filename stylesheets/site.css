@@ -47,6 +47,15 @@ header {
 header button {
   flex-shrink: 0; }
 
+.header-actions {
+  display: flex;
+  gap: 8px; }
+
+#dailyButton {
+  background: var(--slot);
+  color: var(--ink);
+  padding: 0 14px; }
+
 h2 {
   margin: 0;
   min-width: 0; }
@@ -284,10 +293,11 @@ td {
     margin-left: 12px; }
   #endCard form {
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
     justify-content: center; }
 
-#seeBoardButton {
+#seeBoardButton, #shareButton {
   background: var(--slot);
   color: var(--ink);
   padding: 12px 18px; }

@@ -22,6 +22,8 @@
       <img class="logo logo-light" src="images/logo/svg/horizontal-color.svg" alt="Numero" width="188" height="60">
       <img class="logo logo-dark" src="images/logo/svg/horizontal-dark.svg" alt="Numero" width="188" height="60">
     </h2>
+    <div class="header-actions">
+    <button id="dailyButton" title="Daily challenge">Daily</button>
     <button id="darkModeToggleButton" aria-label="Switch to dark mode" title="Switch to dark mode">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
         <mask id="moonMask">
@@ -32,6 +34,7 @@
         <path class="sun-rays" d="M12 1.5v2.5M12 20v2.5M1.5 12h2.5M20 12h2.5M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
       </svg>
     </button>
+    </div>
   </header>
   <div class="board">
   <div class="panel">
@@ -69,6 +72,7 @@
   <p id="endScore"></p>
   <form method="dialog">
     <button id="seeBoardButton">See board</button>
+    <button id="shareButton" type="button" hidden>Share</button>
     <button id="playAgainButton" type="button" autofocus>Play again</button>
   </form>
 </dialog>

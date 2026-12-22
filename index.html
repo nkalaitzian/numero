@@ -19,152 +19,30 @@
   <div class="board">
   <div class="panel">
     <p id="rngText" aria-live="polite"></p>
-    <p id="rngLabel" aria-live="polite">Place 20 random numbers in order, lowest at the top.</p>
+    <p id="rngLabel" aria-live="polite">Place random numbers in order, lowest at the top.</p>
     <p id="scoreLabel">Score <strong>0</strong>/20</p>
+    <div class="settings">
+      <label>Rows
+        <select id="listSizeSelect">
+          <option>10</option>
+          <option>15</option>
+          <option selected>20</option>
+          <option>25</option>
+          <option>30</option>
+        </select>
+      </label>
+      <label>Numbers
+        <select id="maxNumberSelect">
+          <option value="100">1–100</option>
+          <option value="500">1–500</option>
+          <option value="1000" selected>1–1000</option>
+          <option value="5000">1–5000</option>
+        </select>
+      </label>
+    </div>
     <button id="newGameButton">New Game</button>
   </div>
-  <table>
-      <tr>
-        <th>1</th>
-        <td class="cell1">
-          <span class="spotText" id="spotText1"></span>
-          <button class="spotButton" id="spotButton1" aria-label="Place in row 1" data-text-target="spotText1">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>2</th>
-        <td class="cell2">
-          <span class="spotText" id="spotText2"></span>
-          <button class="spotButton" id="spotButton2" aria-label="Place in row 2" data-text-target="spotText2">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>3</th>
-        <td class="cell3">
-          <span class="spotText" id="spotText3"></span>
-          <button class="spotButton" id="spotButton3" aria-label="Place in row 3" data-text-target="spotText3">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>4</th>
-        <td class="cell4">
-          <span class="spotText" id="spotText4"></span>
-          <button class="spotButton" id="spotButton4" aria-label="Place in row 4" data-text-target="spotText4">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>5</th>
-        <td class="cell5">
-          <span class="spotText" id="spotText5"></span>
-          <button class="spotButton" id="spotButton5" aria-label="Place in row 5" data-text-target="spotText5">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>6</th>
-        <td class="cell6">
-          <span class="spotText" id="spotText6"></span>
-          <button class="spotButton" id="spotButton6" aria-label="Place in row 6" data-text-target="spotText6">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>7</th>
-        <td class="cell7">
-          <span class="spotText" id="spotText7"></span>
-          <button class="spotButton" id="spotButton7" aria-label="Place in row 7" data-text-target="spotText7">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>8</th>
-        <td class="cell8">
-          <span class="spotText" id="spotText8"></span>
-          <button class="spotButton" id="spotButton8" aria-label="Place in row 8" data-text-target="spotText8">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>9</th>
-        <td class="cell9">
-          <span class="spotText" id="spotText9"></span>
-          <button class="spotButton" id="spotButton9" aria-label="Place in row 9" data-text-target="spotText9">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>10</th>
-        <td class="cell10">
-          <span class="spotText" id="spotText10"></span>
-          <button class="spotButton" id="spotButton10" aria-label="Place in row 10" data-text-target="spotText10">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>11</th>
-        <td class="cell11">
-          <span class="spotText" id="spotText11"></span>
-          <button class="spotButton" id="spotButton11" aria-label="Place in row 11" data-text-target="spotText11">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>12</th>
-        <td class="cell12">
-          <span class="spotText" id="spotText12"></span>
-          <button class="spotButton" id="spotButton12" aria-label="Place in row 12" data-text-target="spotText12">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>13</th>
-        <td class="cell13">
-          <span class="spotText" id="spotText13"></span>
-          <button class="spotButton" id="spotButton13" aria-label="Place in row 13" data-text-target="spotText13">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>14</th>
-        <td class="cell14">
-          <span class="spotText" id="spotText14"></span>
-          <button class="spotButton" id="spotButton14" aria-label="Place in row 14" data-text-target="spotText14">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>15</th>
-        <td class="cell15">
-          <span class="spotText" id="spotText15"></span>
-          <button class="spotButton" id="spotButton15" aria-label="Place in row 15" data-text-target="spotText15">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>16</th>
-        <td class="cell16">
-          <span class="spotText" id="spotText16"></span>
-          <button class="spotButton" id="spotButton16" aria-label="Place in row 16" data-text-target="spotText16">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>17</th>
-        <td class="cell17">
-          <span class="spotText" id="spotText17"></span>
-          <button class="spotButton" id="spotButton17" aria-label="Place in row 17" data-text-target="spotText17">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>18</th>
-        <td class="cell18">
-          <span class="spotText" id="spotText18"></span>
-          <button class="spotButton" id="spotButton18" aria-label="Place in row 18" data-text-target="spotText18">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>19</th>
-        <td class="cell19">
-          <span class="spotText" id="spotText19"></span>
-          <button class="spotButton" id="spotButton19" aria-label="Place in row 19" data-text-target="spotText19">+</button>
-        </td>
-      </tr>
-      <tr>
-        <th>20</th>
-        <td class="cell20">
-          <span class="spotText" id="spotText20"></span>
-          <button class="spotButton" id="spotButton20" aria-label="Place in row 20" data-text-target="spotText20">+</button>
-        </td>
-      </tr>
-  </table>
+  <table id="board"></table>
   </div>
 </main>
 

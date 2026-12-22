@@ -8,8 +8,8 @@ let titleParagraph = null;
 let rngText = null;
 let rngLabel = null;
 let spotButtons = [];
-let maxValueFilled = "-1";
-let minValueFilled = "1001";
+let listSize = 20;
+let maxNumber = 1000;
 let assignedNumbers = [];
 let score = 0;
 let lost = false;
@@ -25,14 +25,48 @@ function init() {
     darkModeToggle();
   }
   titleParagraph.innerHTML = "Numbers Game";
-  spotButtons = Array.prototype.slice.call(
-    document.getElementsByClassName("spotButton"),
-  );
-  spotButtons.forEach((spotButton) => {
-    spotButton.addEventListener("click", (sB) => assignNumber(sB));
-  });
-  toggleSpotButtons(false);
+  restoreSetting("listSize");
+  restoreSetting("maxNumber");
+  applySettings();
+  updateScoreLabel();
   document.getElementById("newGameButton").addEventListener("click", newGame);
+}
+
+// Select the saved choice, unless it is no longer one of the options
+function restoreSetting(name) {
+  const select = document.getElementById(name + "Select");
+  const saved = getCookie(name);
+  if (Array.from(select.options).some((option) => option.value == saved)) {
+    select.value = saved;
+  }
+}
+
+// Read the chosen settings, remember them and lay out an empty board.
+// Every number range must be larger than the longest list, or generateRng never finishes.
+function applySettings() {
+  listSize = parseInt(document.getElementById("listSizeSelect").value);
+  maxNumber = parseInt(document.getElementById("maxNumberSelect").value);
+  setCookie("listSize", listSize);
+  setCookie("maxNumber", maxNumber);
+  buildBoard();
+}
+
+function buildBoard() {
+  let rows = "";
+  for (let i = 1; i <= listSize; i++) {
+    rows += `<tr>
+      <th>${i}</th>
+      <td>
+        <span class="spotText" id="spotText${i}"></span>
+        <button class="spotButton" id="spotButton${i}" aria-label="Place in row ${i}" data-text-target="spotText${i}" disabled>+</button>
+      </td>
+    </tr>`;
+  }
+  document.getElementById("board").innerHTML = rows;
+  spotButtons = Array.from(document.getElementsByClassName("spotButton"));
+  spotButtons.forEach((spotButton) => {
+    spotButton.addEventListener("click", assignNumber);
+  });
 }
 
 // Massively enable all assign buttons
@@ -49,7 +83,7 @@ function toggleSpotButtons(toggleState) {
 // Check if the RNG is inside the bounds of the already assigned numbers
 function canAssignRngValue(rngValue) {
   firstButtonText = buttonSpotText(spotButtons[0]);
-  lastButtonText = buttonSpotText(spotButtons[19]);
+  lastButtonText = buttonSpotText(spotButtons[spotButtons.length - 1]);
 
   if (firstButtonText != '' && parseInt(firstButtonText) > rngValue) {
     return false;
@@ -62,7 +96,7 @@ function canAssignRngValue(rngValue) {
 // Check which buttons are eligible to be enabled
 function enableSpotButtons(rngValue) {
   eligibleButtons = [];
-  if (minValueFilled == '1001' && maxValueFilled == '-1') {
+  if (assignedNumbers.length == 0) {
     eligibleButtons = spotButtons;
   } else if (!canAssignRngValue(rngValue)) {
     eligibleButtons = [];
@@ -93,7 +127,7 @@ function enableSpotButtons(rngValue) {
       }
     }
     if (endIndex == -1) {
-      endIndex = 20;
+      endIndex = spotButtons.length;
     }
     if (startIndex == -1) {
       startIndex = 0;
@@ -140,9 +174,9 @@ function disableSpotButton(spotButton) {
 
 // Generate the RNG whilst checking that the generate number was not already generated.
 function generateRng() {
-  newRng = Math.floor(Math.random() * 1000) + 1;
+  newRng = Math.floor(Math.random() * maxNumber) + 1;
   while (assignedNumbers.includes(newRng)) {
-    newRng = Math.floor(Math.random() * 1000) + 1;
+    newRng = Math.floor(Math.random() * maxNumber) + 1;
   }
   return newRng;
 }
@@ -151,7 +185,7 @@ function generateRng() {
 function generateAndAssignRng() {
   rngValue = generateRng();
   rngText.innerHTML = rngValue;
-  document.body.style.setProperty("--v", rngValue / 1000);
+  document.body.style.setProperty("--v", rngValue / maxNumber);
   animate(rngText, [{ transform: "scale(0.6) rotate(-6deg)" }, { transform: "none" }], { duration: 450, easing: SPRING });
   enableSpotButtons(rngValue);
 }
@@ -163,14 +197,8 @@ function assignNumber(spotButton) {
   assignedNumbers.push(parseInt(rngText.innerHTML));
   toggleSpotButtons(false);
   spotButton.target.classList.add("hidden");
-  textTarget.style.setProperty("--v", rngText.innerHTML / 1000);
+  textTarget.style.setProperty("--v", rngText.innerHTML / maxNumber);
   flyToSpot(textTarget);
-  if (rngText.innerHTML > maxValueFilled) {
-    maxValueFilled = rngText.innerHTML;
-  }
-  if (rngText.innerHTML < minValueFilled) {
-    minValueFilled = rngText.innerHTML;
-  }
   // A full board is a win, so there is no next number to draw
   if (assignedNumbers.length < spotButtons.length) {
     generateAndAssignRng();
@@ -209,21 +237,24 @@ function celebrate() {
   });
 }
 
+function updateScoreLabel() {
+  document.getElementById("scoreLabel").innerHTML = "Score <strong>" + score + "</strong>/" + listSize;
+}
+
 function updateScore(newScore) {
   score = newScore;
-  scoreLabel = document.getElementById("scoreLabel");
-  scoreLabel.innerHTML = "Score <strong>" + score + "</strong>/20";
+  updateScoreLabel();
   document.body.classList.toggle("lost", lost);
   if (lost) {
     rngLabel.innerHTML = "<strong>No available moves.<br>You lost :(</strong>";
     animate(rngText, [0, -10, 10, -7, 7, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 450 });
-  } else if (score == 5) {
+  } else if (score == Math.round(listSize / 4)) {
     rngLabel.innerHTML = "<strong>Keep at it!</strong>";
-  } else if (score == 10) {
+  } else if (score == Math.round(listSize / 2)) {
     rngLabel.innerHTML = "<strong>Halfway point!</strong>";
-  } else if (score == 15) {
+  } else if (score == Math.round(listSize * 3 / 4)) {
     rngLabel.innerHTML = "<strong>You're almost there!</strong>";
-  } else if (score == 20) {
+  } else if (score == listSize) {
     rngLabel.innerHTML = "<strong>You won! Here's a star.</strong>";
     rngText.innerHTML = "⭐";
     celebrate();
@@ -245,16 +276,7 @@ function darkModeToggle() {
 }
 
 function newGame() {
-  toggleSpotButtons(false);
-  spotButtons.forEach((spotButton) => {
-    spotButton.classList.remove("hidden");
-    targetTextId = spotButton.dataset["textTarget"];
-    textTarget = document.getElementById(targetTextId);
-    textTarget.innerHTML = "";
-  });
-  rngText.innerHTML = "";
-  maxValueFilled = "-1";
-  minValueFilled = "1001";
+  applySettings();
   titleParagraph.innerHTML = "Numbers Game";
   assignedNumbers = [];
   lost = false;

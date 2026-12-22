@@ -60,7 +60,11 @@
         </select>
       </label>
     </div>
-    <button id="newGameButton">New Game</button>
+    <label class="hints"><input type="checkbox" id="hintsToggle" checked> Hints</label>
+    <div class="actions">
+      <button id="newGameButton">New Game</button>
+      <button id="skipButton" title="Throw this number away, once per game" disabled>Skip</button>
+    </div>
   </div>
   <table id="board"></table>
   </div>

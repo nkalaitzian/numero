@@ -35,6 +35,10 @@ Press **Daily** to play the day's challenge: 20 rows, numbers 1 to 1000, and eve
 
 The standard game has 20 rows and numbers from 1 to 1000. You can choose 10 to 30 rows, and a highest number from 100 to 5000. Fewer rows make an easier game. Changes apply when you start a new game.
 
+## Play offline
+
+After one visit the game opens without a connection, and you can install it from your browser like an app.
+
 ## Your progress
 
 Your best score for each combination of settings is saved in your browser. So is a game in progress: close the page, and you can carry on when you come back. **New Game** asks before throwing it away.

@@ -828,3 +828,11 @@ test("a challenge ends with the computer's score, a free game does not", async (
   await playOut(page);
   await expect(page.locator("#endRival")).toBeHidden();
 });
+
+test("every file kept for offline play can be fetched and is stored", async ({ page }) => {
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => null));
+  const kept = await page.evaluate(async () => (await (await caches.open("numero")).keys()).map((r) => new URL(r.url).pathname));
+  for (const file of ["/", "/javascripts/site.js", "/javascripts/changelog.js", "/stylesheets/site.css"]) {
+    expect(kept).toContain(file);
+  }
+});

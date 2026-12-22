@@ -2,6 +2,10 @@
 // What players read under What's new, newest first. Every feature adds a release here (see AGENTS.md).
 const RELEASES = [
   {
+    version: "1.15", date: "2026-12-23", title: "Play offline",
+    items: ["After one visit, the game opens without a connection."],
+  },
+  {
     version: "1.14", date: "2026-12-23", title: "How did I do?",
     items: ["After a daily or a challenge game, see how far a simple computer player got with the same numbers."],
   },

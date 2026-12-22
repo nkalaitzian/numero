@@ -18,6 +18,7 @@ Fill every row and you win. If a number has no row to go in, the game is over.
 - **Skip:** once per game, throw a number away. If a number has no row and you still have your skip, the game waits for you to use it.
 - **Keyboard:** the arrow keys move between open rows, and Enter places the number.
 - **Sound:** short tones and, on phones that support it, vibration. Hover the speaker button at the top to set the volume, or press it to mute both.
+- **Music:** a calm loop that starts with your first click or key press. The note button in the volume bar turns off just the music.
 - **Stats:** games played, average score and win streak show when a game ends and under **?**, along with how to play.
 
 **What's new**, at the bottom of the page, lists what changed since your last visit.

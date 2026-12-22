@@ -13,6 +13,13 @@ const GAME_URL = "https://nkalaitzian.github.io/numero/";
 const GAINS = [0, 0.03, 0.08, 0.16];
 // The last release before What's new existed: players from then have everything up to it read
 const BEFORE_NEWS = "1.7";
+// The background loop, one note a second. Notes are MIDI numbers, 0 is a rest, and length is in seconds.
+const MUSIC_STEP = 1;
+const MUSIC = [
+  { wave: "sine", gain: 0.09, length: 1.33, notes: [69, 76, 72, 76, 69, 76, 72, 76, 65, 72, 69, 72, 65, 72, 69, 72, 67, 74, 71, 74, 67, 74, 71, 74, 64, 71, 67, 71, 64, 71, 68, 71] },
+  { wave: "triangle", gain: 0.035, length: 8, notes: [57, 0, 0, 0, 0, 0, 0, 0, 53, 0, 0, 0, 0, 0, 0, 0, 55, 0, 0, 0, 0, 0, 0, 0, 52, 0, 0, 0, 0, 0, 0, 0] },
+  { wave: "triangle", gain: 0.035, length: 8, notes: [64, 0, 0, 0, 0, 0, 0, 0, 60, 0, 0, 0, 0, 0, 0, 0, 62, 0, 0, 0, 0, 0, 0, 0, 59, 0, 0, 0, 0, 0, 0, 0] },
+];
 
 // Page elements, looked up once the page has loaded
 let numberTile = null;
@@ -31,6 +38,12 @@ let soundOn = true;
 // The loudness picked, 1 to 3, kept while muted
 let soundLevel = 2;
 let audio = null;
+let musicOn = true;
+// The music's output while it plays, otherwise null
+let music = null;
+let musicTimer = 0;
+// Browsers only allow audio after a click or key press
+let interacted = false;
 // The date of the daily challenge being played, or "" in free play
 let dailyDate = "";
 
@@ -52,7 +65,12 @@ window.onload = function () {
   document.getElementById("volumeSlider").addEventListener("input", changeVolume);
   soundOn = getCookie("sound") != "off";
   soundLevel = Number(getCookie("volume")) || soundLevel;
+  document.getElementById("musicButton").addEventListener("click", toggleMusic);
+  musicOn = getCookie("music") != "off";
   showVolume();
+  showMusic();
+  ["click", "keydown"].forEach((type) => document.addEventListener(type, startMusic));
+  document.addEventListener("visibilitychange", updateMusic);
   // The settings cookie is written on every visit, so it marks someone who has played
   const firstVisit = !readStored("seenHelp") && !getCookie("listSize");
 
@@ -522,6 +540,73 @@ function showVolume() {
   const label = soundOn ? "Mute" : "Unmute";
   button.setAttribute("aria-label", label);
   button.title = label;
+  updateMusic();
+}
+
+// ---- Music ----
+
+function startMusic() {
+  interacted = true;
+  updateMusic();
+}
+
+function toggleMusic() {
+  musicOn = !musicOn;
+  setCookie("music", musicOn ? "on" : "off");
+  showMusic();
+  updateMusic();
+}
+
+function showMusic() {
+  const button = document.getElementById("musicButton");
+  button.setAttribute("aria-pressed", musicOn);
+  button.title = musicOn ? "Turn music off" : "Turn music on";
+}
+
+// Play, stop or change the volume, to match the settings and whether the page is in view
+function updateMusic() {
+  if (!interacted || !soundOn || !musicOn || document.hidden || !window.AudioContext) {
+    clearInterval(musicTimer);
+    music?.disconnect();
+    music = null;
+    return;
+  }
+  audio ??= new AudioContext();
+  audio.resume();
+  const playing = music != null;
+  music ??= audio.createGain();
+  music.gain.value = GAINS[soundLevel] * 7.5;
+  if (playing) {
+    return;
+  }
+  music.connect(audio.destination);
+  let step = 0;
+  let next = audio.currentTime + 0.1;
+  const schedule = () => {
+    // Queued a little ahead, so a late timer leaves no gap
+    for (; next < audio.currentTime + 1.5; next += MUSIC_STEP, step++) {
+      MUSIC.forEach(playMusicNote.bind(null, step, next));
+    }
+  };
+  schedule();
+  musicTimer = setInterval(schedule, 200);
+}
+
+function playMusicNote(step, start, part) {
+  const note = part.notes[step % part.notes.length];
+  if (!note) {
+    return;
+  }
+  const tone = audio.createOscillator();
+  const volume = audio.createGain();
+  tone.type = part.wave;
+  tone.frequency.value = 440 * 2 ** ((note - 69) / 12);
+  volume.gain.setValueAtTime(0.0001, start);
+  volume.gain.exponentialRampToValueAtTime(part.gain, start + 0.02);
+  volume.gain.exponentialRampToValueAtTime(0.0001, start + part.length);
+  tone.connect(volume).connect(music);
+  tone.start(start);
+  tone.stop(start + part.length);
 }
 
 // ---- Keyboard ----

@@ -2,6 +2,13 @@
 // What players read under What's new, newest first. Every feature adds a release here (see AGENTS.md).
 const RELEASES = [
   {
+    version: "1.9", date: "2026-12-23", title: "Background music",
+    items: [
+      "Calm music while you play. It follows the volume set on the speaker button.",
+      "Turn off just the music with the note button next to the volume bar.",
+    ],
+  },
+  {
     version: "1.8", date: "2026-12-23", title: "What's new",
     items: ["See what changed since your last visit, from the link at the bottom of the page."],
   },

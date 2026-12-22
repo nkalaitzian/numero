@@ -13,6 +13,7 @@
     <link rel="manifest" href="images/logo/icons/site.webmanifest">
     <meta name="theme-color" content="#1d2358">
     <link href="stylesheets/site.css" rel="stylesheet" />
+    <script src="javascripts/changelog.js"></script>
     <script src="javascripts/site.js"></script>
   </head>
   <body>
@@ -115,9 +116,18 @@
   </form>
 </dialog>
 
+    <dialog id="newsCard" class="card" aria-labelledby="newsTitle">
+  <h3 id="newsTitle">What's new</h3>
+  <div id="newsList"></div>
+  <form method="dialog">
+    <button id="closeNewsButton" autofocus>Close</button>
+  </form>
+</dialog>
+
     <footer>
   <p>
     <a href="https://github.com/nkalaitzian/numero">Github</a>. Buy me a coffee <a href="https://ko-fi.com/pastouris" target="_">here</a>!
+    · <button id="newsButton">What's new<span id="newsCount" hidden></span></button>
   </p>
 </footer>
   </body>

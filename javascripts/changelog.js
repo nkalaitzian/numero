@@ -2,6 +2,13 @@
 // What players read under What's new, newest first. Every feature adds a release here (see AGENTS.md).
 const RELEASES = [
   {
+    version: "1.9", date: "2026-12-23", title: "Day streak",
+    items: [
+      "The daily challenge counts the days you finish in a row.",
+      "Your free game is waiting when you come back from the daily, and New Game asks before discarding it.",
+    ],
+  },
+  {
     version: "1.8", date: "2026-12-23", title: "What's new",
     items: ["See what changed since your last visit, from the link at the bottom of the page."],
   },

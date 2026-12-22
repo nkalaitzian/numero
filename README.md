@@ -18,13 +18,13 @@ Fill every row and you win. If a number has no row to go in, the game is over.
 - **Skip:** once per game, throw a number away. If a number has no row and you still have your skip, the game waits for you to use it.
 - **Keyboard:** the arrow keys move between open rows, and Enter places the number.
 - **Sound:** short tones and, on phones that support it, vibration. Hover the speaker button at the top to set the volume, or press it to mute both.
-- **Stats:** games played, average score and win streak show when a game ends and under **?**, along with how to play.
+- **Stats:** games played, average score and win streak show when a game ends and under **?**, along with how to play. The daily challenge also counts your day streak: days in a row with a finished challenge.
 
 **What's new**, at the bottom of the page, lists what changed since your last visit.
 
 ## Daily challenge
 
-Press **Daily** to play the day's challenge: 20 rows, numbers 1 to 1000, and everyone gets the same numbers in the same order. You get one attempt a day. When it ends, **Share** a picture of your score and which rows you filled.
+Press **Daily** to play the day's challenge: 20 rows, numbers 1 to 1000, and everyone gets the same numbers in the same order. You get one attempt a day, and **Free play** or **New Game** takes you back to the game you left. When it ends, **Share** a picture of your score and which rows you filled.
 
 ## Make it easier or harder
 
@@ -32,7 +32,7 @@ The standard game has 20 rows and numbers from 1 to 1000. You can choose 10 to 3
 
 ## Your progress
 
-Your best score for each combination of settings is saved in your browser. So is a game in progress: close the page, and you can carry on when you come back.
+Your best score for each combination of settings is saved in your browser. So is a game in progress: close the page, and you can carry on when you come back. **New Game** asks before throwing it away.
 
 ## What's next
 

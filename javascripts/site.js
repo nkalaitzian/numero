@@ -122,6 +122,10 @@ window.onload = function () {
   fitBoard();
   window.addEventListener("resize", refitBoard);
   openChallengeLink();
+  // Not available to a page opened from disk, which needs no connection anyway
+  if (window.location.protocol != "file:") {
+    navigator.serviceWorker?.register("sw.js").catch((error) => console.warn("No offline play", error));
+  }
   if (firstVisit) {
     showHelp();
   }

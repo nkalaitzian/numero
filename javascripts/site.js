@@ -48,6 +48,10 @@ let musicTimer = 0;
 let interacted = false;
 // The date of the daily challenge being played, or "" in free play
 let dailyDate = "";
+// The seed of the challenge being played with a friend, or "" otherwise
+let challenge = "";
+// The challenge waiting for the player to agree to start over
+let pendingChallenge = null;
 
 let fittedWidth = 0;
 let cardTimer = 0;
@@ -101,6 +105,7 @@ window.onload = function () {
   document.getElementById("newGameButton").addEventListener("click", newGame);
   document.getElementById("playAgainButton").addEventListener("click", newGame);
   document.getElementById("discardButton").addEventListener("click", startGame);
+  document.getElementById("challengeButton").addEventListener("click", challengeFriend);
   document.getElementById("dailyButton").addEventListener("click", playDaily);
   document.getElementById("shareButton").addEventListener("click", shareResult);
   document.getElementById("skipButton").addEventListener("click", skipNumber);
@@ -108,6 +113,7 @@ window.onload = function () {
   document.addEventListener("keydown", moveWithArrows);
   fitBoard();
   window.addEventListener("resize", refitBoard);
+  openChallengeLink();
   if (firstVisit) {
     showHelp();
   }
@@ -137,6 +143,9 @@ function drawNumber() {
   if (dailyDate) {
     return dailyNumbers(dailyDate)[filledCount() + (skipped ? 1 : 0)];
   }
+  if (challenge) {
+    return seededNumbers(challenge, spots.length, maxNumber)[filledCount() + (skipped ? 1 : 0)];
+  }
   let number;
   do {
     number = Math.floor(Math.random() * maxNumber) + 1;
@@ -147,11 +156,15 @@ function drawNumber() {
 // The numbers of one day's challenge, in the order they come up. Changing this
 // changes the challenge for everyone, including games already under way.
 function dailyNumbers(date) {
-  const random = seededRandom(date);
+  return seededNumbers(date, DAILY_ROWS, DAILY_MAX);
+}
+
+function seededNumbers(seed, rows, highest) {
+  const random = seededRandom(seed);
   const numbers = new Set();
   // One more than the rows, for the skip
-  while (numbers.size <= DAILY_ROWS) {
-    numbers.add(Math.floor(random() * DAILY_MAX) + 1);
+  while (numbers.size <= rows) {
+    numbers.add(Math.floor(random() * highest) + 1);
   }
   return [...numbers];
 }
@@ -175,6 +188,7 @@ function filledCount() {
 
 function newGame() {
   closeEndCard();
+  pendingChallenge = null;
   const saved = readStored("game");
   const chosen = (name) => Number(document.getElementById(name + "Select").value);
   // Coming back from the daily challenge picks up the free game it interrupted
@@ -182,7 +196,17 @@ function newGame() {
     dailyDate = "";
     applySettings();
     resumeGame(saved);
-  } else if (saved?.skipped || saved?.spots?.some(Boolean)) {
+  } else {
+    newGameOr(null);
+  }
+}
+
+// Start a new game, or the given challenge, asking first if a game in progress would be lost
+function newGameOr(next) {
+  closeEndCard();
+  pendingChallenge = next;
+  const saved = readStored("game");
+  if (saved?.skipped || saved?.spots?.some(Boolean)) {
     document.getElementById("confirmCard").showModal();
   } else {
     startGame();
@@ -193,9 +217,76 @@ function startGame() {
   closeEndCard();
   document.getElementById("confirmCard").close();
   dailyDate = "";
+  const next = pendingChallenge;
+  pendingChallenge = null;
+  if (next) {
+    restoreSetting("listSize", next.rows);
+    restoreSetting("maxNumber", next.max);
+  }
   applySettings();
+  challenge = next?.seed || "";
   showNumber(drawNumber());
   updateGame();
+  if (next?.share) {
+    shareChallenge();
+  }
+}
+
+// ---- Challenge a friend ----
+
+// Share the challenge being played, or start a new one and share that
+function challengeFriend() {
+  if (challenge && !dailyDate) {
+    shareChallenge();
+    return;
+  }
+  newGameOr({
+    seed: Math.random().toString(36).slice(2, 8),
+    rows: document.getElementById("listSizeSelect").value,
+    max: document.getElementById("maxNumberSelect").value,
+    share: true,
+  });
+}
+
+// A link looks like ?challenge=seed-rows-max. It comes from outside, so only offered settings are accepted.
+function openChallengeLink() {
+  const url = new URL(window.location.href);
+  const match = /^([a-z0-9]{1,12})-(\d+)-(\d+)$/.exec(url.searchParams.get("challenge"));
+  if (!match) {
+    return;
+  }
+  // So that a reload carries on with the game instead of opening the link again
+  url.searchParams.delete("challenge");
+  window.history.replaceState(null, "", url);
+  const [, seed, rows, max] = match;
+  const offered = (name, value) => Array.from(document.getElementById(name + "Select").options).some((option) => option.value == value);
+  const playing = challenge == seed && spots.length == rows && maxNumber == max;
+  if (offered("listSize", rows) && offered("maxNumber", max) && !playing) {
+    newGameOr({ seed, rows, max });
+  }
+}
+
+function challengeLink() {
+  const page = window.location.protocol == "file:" ? GAME_URL : window.location.origin + window.location.pathname;
+  return `${page}?challenge=${challenge}-${spots.length}-${maxNumber}`;
+}
+
+// Use the device's share sheet, otherwise copy the link, otherwise show it
+async function shareChallenge() {
+  const url = challengeLink();
+  try {
+    if (navigator.share) {
+      await navigator.share({ text: "Can you beat me at Numero? Same numbers for both of us.", url });
+    } else {
+      await navigator.clipboard.writeText(url);
+      document.getElementById("challengeButton").textContent = "Link copied!";
+    }
+  } catch (error) {
+    // Closing the share sheet is not a failure
+    if (error.name != "AbortError") {
+      window.prompt("Send this link to a friend:", url);
+    }
+  }
 }
 
 // Start today's challenge, or go back to it. It can only be played once.
@@ -339,6 +430,8 @@ function setBoard(listSize, highest) {
   currentNumber = 0;
   skipped = 0;
   lost = false;
+  challenge = "";
+  document.getElementById("challengeButton").textContent = "Challenge a friend";
   buildBoard();
   showSkip();
   updateHints();
@@ -929,6 +1022,7 @@ function saveGame() {
     current: currentNumber,
     skipped,
     spots,
+    challenge,
   } : null);
 }
 
@@ -938,6 +1032,7 @@ function resumeGame(game) {
     return;
   }
   skipped = game.skipped || 0;
+  challenge = game.challenge || "";
   game.spots.forEach((number, row) => {
     if (number) {
       fillSpot(row, number);

@@ -438,6 +438,15 @@ td {
   color: var(--ink);
   padding: 12px 18px; }
 
+#challengeButton {
+  background: none;
+  color: var(--muted);
+  font-weight: 400;
+  padding: 4px;
+  text-decoration: underline; }
+  #challengeButton:hover {
+    color: var(--ink); }
+
 .hidden {
   display: none; }
 

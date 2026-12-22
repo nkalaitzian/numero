@@ -731,3 +731,60 @@ test("the day streak counts daily challenges finished on days in a row", async (
   await page.clock.runFor(2000);
   await expect(page.locator("#endStats")).toContainText("Day streak 1");
 });
+
+test.describe("challenge a friend", () => {
+  // Stand in for the clipboard, on a device without a share sheet
+  const fakeClipboard = (page) => page.evaluate(() => {
+    navigator.share = undefined;
+    navigator.clipboard.writeText = async (text) => { window.copied = text; };
+  });
+  const playTwo = async (page) => {
+    const numbers = [await page.locator("#rngText").textContent()];
+    await place(page, (await openRows(page))[0]);
+    numbers.push(await page.locator("#rngText").textContent());
+    return numbers;
+  };
+
+  test("the link gives the same numbers and settings", async ({ page }) => {
+    await fakeClipboard(page);
+    await page.selectOption("#listSizeSelect", "15");
+    await page.click("#challengeButton");
+    await expect(page.locator("#challengeButton")).toHaveText("Link copied!");
+    const link = await page.evaluate(() => window.copied);
+    expect(link).toMatch(/\?challenge=[a-z0-9]+-15-1000$/);
+    const mine = await playTwo(page);
+
+    await page.evaluate(() => localStorage.clear());
+    await page.context().clearCookies();
+    await page.goto(link);
+    await expect(page.locator("#listSizeSelect")).toHaveValue("15");
+    await expect(page).not.toHaveURL(/challenge/);
+    expect(await playTwo(page)).toEqual(mine);
+    const next = await page.locator("#rngText").textContent();
+    // Opening the link again, or reloading, carries on
+    await page.goto(link);
+    await expect(page.locator("#confirmCard")).toBeHidden();
+    await expect(page.locator("#rngText")).toHaveText(next);
+  });
+
+  test("a link asks before replacing a game in progress", async ({ page }) => {
+    await start(page, [500, 600]);
+    await place(page, 5);
+    await page.goto("/?challenge=abc-15-500");
+    await page.click("#keepButton");
+    await expect(page.locator("#rngText")).toHaveText("600");
+    await page.goto("/?challenge=abc-15-500");
+    await page.click("#discardButton");
+    await expect(page.locator("#maxNumberSelect")).toHaveValue("500");
+    expect((await board(page)).filter(Boolean)).toEqual([]);
+  });
+
+  test("a link with settings the game does not offer is ignored", async ({ page }) => {
+    await page.goto("/?challenge=abc-99-1000");
+    await expect(page.locator("#rngText")).toBeEmpty();
+  });
+
+  test("the daily numbers stay as they were", async ({ page }) => {
+    expect(await page.evaluate(() => window.dailyNumbers("2026-12-22").slice(0, 4))).toEqual([657, 80, 927, 965]);
+  });
+});

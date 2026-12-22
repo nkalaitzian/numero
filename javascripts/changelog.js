@@ -5,7 +5,7 @@ const RELEASES = [
     version: "1.9", date: "2026-12-23", title: "Background music",
     items: [
       "Calm music while you play. It follows the volume set on the speaker button.",
-      "Turn off just the music with the note button next to the volume bar.",
+      "Turn off the music or the sound effects on their own, with the note and bell buttons in the volume bar.",
     ],
   },
   {

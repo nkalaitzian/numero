@@ -39,6 +39,8 @@ let soundOn = true;
 let soundLevel = 2;
 let audio = null;
 let musicOn = true;
+// The sounds of the moves, and the vibration with them
+let effectsOn = true;
 // The music's output while it plays, otherwise null
 let music = null;
 let musicTimer = 0;
@@ -67,8 +69,11 @@ window.onload = function () {
   soundLevel = Number(getCookie("volume")) || soundLevel;
   document.getElementById("musicButton").addEventListener("click", toggleMusic);
   musicOn = getCookie("music") != "off";
+  document.getElementById("effectsButton").addEventListener("click", toggleEffects);
+  effectsOn = getCookie("effects") != "off";
   showVolume();
   showMusic();
+  showEffects();
   ["click", "keydown"].forEach((type) => document.addEventListener(type, startMusic));
   document.addEventListener("visibilitychange", updateMusic);
   // The settings cookie is written on every visit, so it marks someone who has played
@@ -490,7 +495,7 @@ function showNews() {
 
 // Short generated tones, so there are no sound files to load
 function playSound(notes, vibration) {
-  if (!soundOn) {
+  if (!soundOn || !effectsOn) {
     return;
   }
   navigator.vibrate?.(vibration);
@@ -541,6 +546,18 @@ function showVolume() {
   button.setAttribute("aria-label", label);
   button.title = label;
   updateMusic();
+}
+
+function toggleEffects() {
+  effectsOn = !effectsOn;
+  setCookie("effects", effectsOn ? "on" : "off");
+  showEffects();
+}
+
+function showEffects() {
+  const button = document.getElementById("effectsButton");
+  button.setAttribute("aria-pressed", effectsOn);
+  button.title = effectsOn ? "Turn sound effects off" : "Turn sound effects on";
 }
 
 // ---- Music ----

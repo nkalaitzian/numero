@@ -629,6 +629,23 @@ test("music starts after a click, follows the mute and music buttons, and stays 
   await expect(page.locator("#musicButton")).toHaveAttribute("aria-pressed", "false");
 });
 
+test("sound effects can be turned off on their own, and stay off", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.buzzes = 0;
+    navigator.vibrate = () => (window.buzzes += 1);
+  });
+  await page.reload();
+  await page.hover("#muteButton");
+  await page.click("#effectsButton");
+  await page.reload();
+  await expect(page.locator("#effectsButton")).toHaveAttribute("aria-pressed", "false");
+  await start(page, [500, 600]);
+  await place(page, 5);
+  expect(await page.evaluate(() => window.buzzes)).toBe(0);
+  // The music is not affected
+  expect(await page.evaluate("music !== null")).toBe(true);
+});
+
 test("the volume bar works from the keyboard", async ({ page }) => {
   await page.locator("#muteButton").focus();
   await page.keyboard.press("Tab");

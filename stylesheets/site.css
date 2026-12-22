@@ -119,6 +119,9 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   #scoreLabel strong {
     color: var(--ink);
     font-size: 22px; }
+  #scoreLabel span {
+    margin-left: 12px;
+    white-space: nowrap; }
 
 .settings {
   color: var(--muted);

@@ -25,20 +25,69 @@ function init() {
     darkModeToggle();
   }
   titleParagraph.innerHTML = "Numbers Game";
-  restoreSetting("listSize");
-  restoreSetting("maxNumber");
+  const savedGame = readStored("game");
+  restoreSetting("listSize", savedGame ? savedGame.listSize : getCookie("listSize"));
+  restoreSetting("maxNumber", savedGame ? savedGame.maxNumber : getCookie("maxNumber"));
   applySettings();
   updateScoreLabel();
+  if (savedGame) {
+    resumeGame(savedGame);
+  }
   document.getElementById("newGameButton").addEventListener("click", newGame);
 }
 
 // Select the saved choice, unless it is no longer one of the options
-function restoreSetting(name) {
+function restoreSetting(name, saved) {
   const select = document.getElementById(name + "Select");
-  const saved = getCookie(name);
   if (Array.from(select.options).some((option) => option.value == saved)) {
     select.value = saved;
   }
+}
+
+// Storage can be blocked or hold broken data. The game must still work, just without memory.
+function readStored(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch (error) {
+    return null;
+  }
+}
+
+function writeStored(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    console.warn("Could not save " + key, error);
+  }
+}
+
+function bestScoreKey() {
+  return `best-${listSize}-${maxNumber}`;
+}
+
+// Only an ongoing game can be resumed, so a finished one is cleared
+function saveGame() {
+  const ongoing = !lost && score < listSize;
+  writeStored("game", ongoing ? {
+    listSize,
+    maxNumber,
+    current: parseInt(rngText.innerHTML),
+    spots: spotButtons.map((spotButton) => Number(buttonSpotText(spotButton))),
+  } : null);
+}
+
+function resumeGame(game) {
+  // Skip a game saved with settings that are no longer offered
+  if (game.listSize != listSize || game.maxNumber != maxNumber) {
+    return;
+  }
+  game.spots.forEach((number, i) => {
+    if (number) {
+      fillSpot(spotButtons[i], number);
+    }
+  });
+  showRng(game.current);
+  updateScore(assignedNumbers.length);
 }
 
 // Read the chosen settings, remember them and lay out an empty board.
@@ -183,22 +232,29 @@ function generateRng() {
 
 // Assign the RNG to the Label & enable the appropriate buttons
 function generateAndAssignRng() {
-  rngValue = generateRng();
+  showRng(generateRng());
+}
+
+function showRng(rngValue) {
   rngText.innerHTML = rngValue;
   document.body.style.setProperty("--v", rngValue / maxNumber);
   animate(rngText, [{ transform: "scale(0.6) rotate(-6deg)" }, { transform: "none" }], { duration: 450, easing: SPRING });
   enableSpotButtons(rngValue);
 }
 
-function assignNumber(spotButton) {
-  targetTextId = spotButton.target.dataset["textTarget"];
-  textTarget = document.getElementById(targetTextId);
-  textTarget.innerHTML = rngText.innerHTML;
-  assignedNumbers.push(parseInt(rngText.innerHTML));
+function fillSpot(spotButton, number) {
+  const spotText = document.getElementById(spotButton.dataset["textTarget"]);
+  spotText.innerHTML = number;
+  spotText.style.setProperty("--v", number / maxNumber);
+  spotButton.classList.add("hidden");
+  assignedNumbers.push(number);
+  return spotText;
+}
+
+function assignNumber(event) {
+  const spotText = fillSpot(event.target, parseInt(rngText.innerHTML));
   toggleSpotButtons(false);
-  spotButton.target.classList.add("hidden");
-  textTarget.style.setProperty("--v", rngText.innerHTML / maxNumber);
-  flyToSpot(textTarget);
+  flyToSpot(spotText);
   // A full board is a win, so there is no next number to draw
   if (assignedNumbers.length < spotButtons.length) {
     generateAndAssignRng();
@@ -238,11 +294,16 @@ function celebrate() {
 }
 
 function updateScoreLabel() {
-  document.getElementById("scoreLabel").innerHTML = "Score <strong>" + score + "</strong>/" + listSize;
+  document.getElementById("scoreLabel").innerHTML = "Score <strong>" + score + "</strong>/" + listSize
+    + " <span>Best <strong>" + (readStored(bestScoreKey()) || 0) + "</strong></span>";
 }
 
 function updateScore(newScore) {
   score = newScore;
+  if (score > (readStored(bestScoreKey()) || 0)) {
+    writeStored(bestScoreKey(), score);
+  }
+  saveGame();
   updateScoreLabel();
   document.body.classList.toggle("lost", lost);
   if (lost) {

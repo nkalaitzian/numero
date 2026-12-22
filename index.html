@@ -24,6 +24,7 @@
     </h2>
     <div class="header-actions">
     <button id="dailyButton" title="Daily challenge">Daily</button>
+    <button id="helpButton" aria-label="How to play and stats" title="How to play and stats">?</button>
     <button id="darkModeToggleButton" aria-label="Switch to dark mode" title="Switch to dark mode">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
         <mask id="moonMask">
@@ -60,7 +61,10 @@
         </select>
       </label>
     </div>
-    <label class="hints"><input type="checkbox" id="hintsToggle" checked> Hints</label>
+    <div class="toggles">
+      <label><input type="checkbox" id="hintsToggle" checked> Hints</label>
+      <label><input type="checkbox" id="soundToggle" checked> Sound</label>
+    </div>
     <div class="actions">
       <button id="newGameButton">New Game</button>
       <button id="skipButton" title="Throw this number away, once per game" disabled>Skip</button>
@@ -70,14 +74,29 @@
   </div>
 </main>
 
-    <dialog id="endCard" aria-labelledby="endTitle">
+    <dialog id="endCard" class="card" aria-labelledby="endTitle">
   <h3 id="endTitle"></h3>
   <p id="endDetail"></p>
   <p id="endScore"></p>
+  <p id="endStats"></p>
   <form method="dialog">
     <button id="seeBoardButton">See board</button>
     <button id="shareButton" type="button" hidden>Share</button>
     <button id="playAgainButton" type="button" autofocus>Play again</button>
+  </form>
+</dialog>
+
+    <dialog id="helpCard" class="card" aria-labelledby="helpTitle">
+  <h3 id="helpTitle">How to play</h3>
+  <ol>
+    <li>Press <b>New Game</b> to draw a number.</li>
+    <li>Put it in a row, keeping the list in order: lowest at the top.</li>
+    <li>Fill every row to win. If a number fits nowhere, the game is over.</li>
+  </ol>
+  <p>You can skip one number per game. <b>Daily</b> gives everyone the same numbers.</p>
+  <p id="helpStats"></p>
+  <form method="dialog">
+    <button id="closeHelpButton" autofocus>Got it</button>
   </form>
 </dialog>
 

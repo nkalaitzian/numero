@@ -184,19 +184,30 @@ select {
   padding: 8px;
   width: 100%; }
 
+/* Rows run down one column, then the next. fitBoard() sets how many go in each. */
 table {
-  border-collapse: separate;
-  border-spacing: 0 4px;
-  margin-top: -4px;
-  width: 100%; }
+  display: block; }
+
+tbody {
+  column-gap: 12px;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--per-column, 30), auto);
+  row-gap: 4px; }
+
+tr {
+  align-items: center;
+  column-gap: 12px;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr); }
 
 th {
   color: var(--muted);
   font-size: 14px;
   font-weight: 500;
-  padding-right: 12px;
-  text-align: right;
-  width: 24px; }
+  padding: 0;
+  text-align: right; }
 
 td {
   height: 32px;
@@ -250,7 +261,7 @@ td {
 footer {
   color: var(--muted);
   margin-top: auto;
-  padding-top: 32px; }
+  padding-top: 16px; }
   footer p {
     margin: 0; }
 
@@ -289,6 +300,8 @@ a {
     margin-bottom: 4px; }
 
   .settings {
+    flex-wrap: wrap;
+    gap: 8px;
     grid-column: 1 / 3;
     grid-row: 4;
     margin: 10px 0 0; }
@@ -297,18 +310,29 @@ a {
     align-items: center;
     display: flex;
     flex: auto;
-    gap: 8px; }
+    gap: 4px; }
 
   select {
     flex: auto;
     margin: 0;
+    padding: 8px 2px;
     width: auto; }
+
+  tbody {
+    column-gap: 8px; }
+
+  tr {
+    column-gap: 6px;
+    grid-template-columns: 18px minmax(0, 1fr); }
 
   #newGameButton {
     padding: 8px 12px; }
 
   .spotButton, .spotText {
-    min-height: 40px; } }
+    min-height: 36px; }
+
+  .spotText {
+    font-size: 14px; } }
 
 @media (prefers-reduced-motion: reduce) {
   * {

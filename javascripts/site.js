@@ -169,11 +169,12 @@ function fillSpot(row, number) {
 function fitBoard() {
   const board = document.getElementById("board");
   const phone = window.matchMedia(PHONE).matches;
-  const rowHeight = board.querySelector("tr").offsetHeight + 4;
+  const gap = parseFloat(window.getComputedStyle(board.querySelector("tbody")).rowGap);
+  const rowHeight = board.querySelector("tr").offsetHeight + gap;
   // On a phone the footer can stay below the fold
   const below = phone ? 16 : document.querySelector("footer").offsetHeight + 24;
   const room = window.innerHeight - board.getBoundingClientRect().top - window.scrollY - below;
-  board.style.setProperty("--per-column", rowsPerColumn(spots.length, Math.floor((room + 4) / rowHeight)));
+  board.style.setProperty("--per-column", rowsPerColumn(spots.length, Math.floor((room + gap) / rowHeight)));
   fittedWidth = window.innerWidth;
 }
 

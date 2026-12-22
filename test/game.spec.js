@@ -186,3 +186,12 @@ test.describe("with animations on", () => {
     await expect(page.locator("#rngLabel")).toContainText("You lost");
   });
 });
+
+for (const viewport of [{ width: 320, height: 640 }, { width: 555, height: 780 }, { width: 1100, height: 700 }]) {
+  test(`cells have space between them at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await start(page, [500], { rows: 20 });
+    const [first, second] = await page.$$eval(".spotButton", (cells) => cells.slice(0, 2).map((c) => c.getBoundingClientRect().toJSON()));
+    expect(second.top - first.bottom).toBeGreaterThanOrEqual(8);
+  });
+}

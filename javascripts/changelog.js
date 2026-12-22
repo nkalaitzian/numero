@@ -2,6 +2,10 @@
 // What players read under What's new, newest first. Every feature adds a release here (see AGENTS.md).
 const RELEASES = [
   {
+    version: "1.12", date: "2026-12-23", title: "Link previews",
+    items: ["A shared link to the game now shows a title, a description and a picture."],
+  },
+  {
     version: "1.11", date: "2026-12-23", title: "Challenge a friend",
     items: ["Send a friend a link, and you both get the same numbers."],
   },

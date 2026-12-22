@@ -788,3 +788,11 @@ test.describe("challenge a friend", () => {
     expect(await page.evaluate(() => window.dailyNumbers("2026-12-22").slice(0, 4))).toEqual([657, 80, 927, 965]);
   });
 });
+
+test("a shared link has a title, description and picture", async ({ page, request }) => {
+  const content = (name) => page.locator(`meta[property="og:${name}"]`).getAttribute("content");
+  expect(await content("title")).toBe("Numero");
+  expect(await content("description")).toBeTruthy();
+  const image = await content("image");
+  expect((await request.get(new URL(image).pathname.replace("/numero", ""))).ok()).toBe(true);
+});

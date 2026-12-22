@@ -1,4 +1,4 @@
-# Numbers Game
+# Numero
 
 The goal of the game is to generate random numbers (between 1-1000 by default) and add them in correct numerical order in a list of 20 items by default. Both can be changed before starting a new game.
 

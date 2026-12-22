@@ -19,3 +19,18 @@ The standard game has 20 rows and numbers from 1 to 1000. You can choose 10 to 3
 ## Your progress
 
 Your best score for each combination of settings is saved in your browser. So is a game in progress: close the page, and you can carry on when you come back.
+
+## What's next
+
+Planned features are tracked in the [Numero roadmap](https://claude.ai/artifact/FrSqZ47uMxWfqA27CrpNKZ).
+
+## Development
+
+The game is plain HTML, CSS and JavaScript with no build step: open `index.html` to run it. The checks need [Node.js](https://nodejs.org/) 24 or newer.
+
+```sh
+npm ci
+npx playwright install chromium   # first time only
+npm run lint
+npm test
+```

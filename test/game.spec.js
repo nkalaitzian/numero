@@ -195,3 +195,52 @@ for (const viewport of [{ width: 320, height: 640 }, { width: 555, height: 780 }
     expect(second.top - first.bottom).toBeGreaterThanOrEqual(8);
   });
 }
+
+const marked = (page, name) => page.$$eval(`.spotText.${name}`, (spots) => spots.map((s) => Number(s.id.replace("spotText", ""))));
+
+for (const [where, numbers, rows, sentence, above, below] of [
+  ["between two rows", [500, 700, 600], [4, 5], "600 had to go between rows 4 and 5.", [4], [5]],
+  ["above the first row", [500, 400], [1], "400 had to go above row 1.", [], [1]],
+  ["below the last row", [500, 600], [10], "600 had to go below row 10.", [10], []],
+]) {
+  test(`a loss shows the number had to go ${where}`, async ({ page }) => {
+    await start(page, numbers);
+    for (const row of rows) await place(page, row);
+    await expect(page.locator("#rngLabel")).toContainText(sentence);
+    expect(await marked(page, "gap-below")).toEqual(above);
+    expect(await marked(page, "gap-above")).toEqual(below);
+    await expect(page.locator("#endCard")).toBeVisible();
+    await expect(page.locator("#endTitle")).toHaveText("You lost");
+    await expect(page.locator("#endDetail")).toHaveText(sentence);
+    await expect(page.locator("#endScore")).toHaveText(`Score ${rows.length}/10 Best ${rows.length}`);
+  });
+}
+
+test("a win shows the card, and Play again starts a new game", async ({ page }) => {
+  await start(page, [...range(1, 10).map((n) => n * 10), 321]);
+  for (const row of range(1, 10)) await place(page, row);
+  await expect(page.locator("#endTitle")).toHaveText("You won!");
+  await expect(page.locator("#endScore")).toHaveText("Score 10/10 Best 10");
+  await page.click("#playAgainButton");
+  await expect(page.locator("#endCard")).toBeHidden();
+  await expect(page.locator("#rngText")).toHaveText("321");
+  expect((await board(page)).filter(Boolean)).toEqual([]);
+});
+
+test("See board closes the card and keeps the finished board", async ({ page }) => {
+  await start(page, [500, 400]);
+  await place(page, 1);
+  await page.click("#seeBoardButton");
+  await expect(page.locator("#endCard")).toBeHidden();
+  expect((await board(page)).filter(Boolean)).toEqual([500]);
+});
+
+test("starting a new game straight away cancels the card", async ({ page }) => {
+  await page.clock.install();
+  await page.reload();
+  await start(page, [500, 400]);
+  await place(page, 1);
+  await page.click("#newGameButton");
+  await page.clock.runFor(5000);
+  await expect(page.locator("#endCard")).toBeHidden();
+});

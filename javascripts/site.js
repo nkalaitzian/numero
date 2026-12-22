@@ -2,6 +2,8 @@
 
 const SPRING = "cubic-bezier(0.3, 1.5, 0.5, 1)";
 const PHONE = "(max-width: 640px)";
+// Long enough to see the finished board before the card covers it
+const CARD_DELAY = 1800;
 
 // Page elements, looked up once the page has loaded
 let numberTile = null;
@@ -15,6 +17,7 @@ let maxNumber = 1000;
 let lost = false;
 
 let fittedWidth = 0;
+let cardTimer = 0;
 
 window.onload = function () {
   numberTile = document.getElementById("rngText");
@@ -35,21 +38,27 @@ window.onload = function () {
   }
 
   document.getElementById("newGameButton").addEventListener("click", newGame);
+  document.getElementById("playAgainButton").addEventListener("click", newGame);
   fitBoard();
   window.addEventListener("resize", refitBoard);
 };
 
 // ---- Rules ----
 
-// The empty rows where the number keeps the list in order:
-// below every smaller number and above every larger one
-function openRows(board, number) {
+// The rows of the closest numbers already placed: the last smaller one (or -1)
+// and the first larger one (or the length of the board)
+function neighbourRows(board, number) {
   const lastSmaller = board.reduce((last, spot, row) => (spot && spot < number ? row : last), -1);
   const firstLarger = board.findIndex((spot) => spot > number);
-  const end = firstLarger == -1 ? board.length : firstLarger;
+  return [lastSmaller, firstLarger == -1 ? board.length : firstLarger];
+}
+
+// The empty rows where the number keeps the list in order
+function openRows(board, number) {
+  const [above, below] = neighbourRows(board, number);
   return board
     .map((spot, row) => row)
-    .filter((row) => row > lastSmaller && row < end && !board[row]);
+    .filter((row) => row > above && row < below && !board[row]);
 }
 
 // A number that is not on the board yet.
@@ -69,6 +78,8 @@ function filledCount() {
 // ---- Turns ----
 
 function newGame() {
+  clearTimeout(cardTimer);
+  document.getElementById("endCard").close();
   applySettings();
   lost = false;
   showNumber(drawNumber());
@@ -112,6 +123,13 @@ function updateGame() {
   saveGame();
   showScore();
   showMessage(score);
+  if (lost) {
+    const detail = markMissedGap();
+    messageLabel.innerHTML = `<strong>You lost :(</strong><br>${detail}`;
+    showEndCard("You lost", detail);
+  } else if (score == spots.length) {
+    showEndCard("You won!", "Every row is filled, in order.");
+  }
 }
 
 // ---- Settings ----
@@ -202,15 +220,17 @@ function bestScore() {
 }
 
 function showScore() {
-  document.getElementById("scoreLabel").innerHTML =
-    `Score <strong>${filledCount()}</strong>/${spots.length} <span>Best <strong>${bestScore()}</strong></span>`;
+  document.getElementById("scoreLabel").innerHTML = scoreMarkup();
+}
+
+function scoreMarkup() {
+  return `Score <strong>${filledCount()}</strong>/${spots.length} <span>Best <strong>${bestScore()}</strong></span>`;
 }
 
 function showMessage(score) {
   document.body.classList.toggle("lost", lost);
   let message = "";
   if (lost) {
-    message = "No available moves.<br>You lost :(";
     animate(numberTile, [0, -10, 10, -7, 7, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 450 });
   } else if (score == Math.round(spots.length / 4)) {
     message = "Keep at it!";
@@ -224,6 +244,30 @@ function showMessage(score) {
     celebrate();
   }
   messageLabel.innerHTML = message && `<strong>${message}</strong>`;
+}
+
+// ---- End of the game ----
+
+// Light up the rows the last number had to fit between, and say where that was
+function markMissedGap() {
+  const [above, below] = neighbourRows(spots, currentNumber);
+  const mark = (row, name) => document.getElementById(`spotText${row + 1}`)?.classList.add(name);
+  mark(above, "gap-below");
+  mark(below, "gap-above");
+  let place = `between rows ${above + 1} and ${below + 1}`;
+  if (above == -1) {
+    place = "above row 1";
+  } else if (below == spots.length) {
+    place = `below row ${spots.length}`;
+  }
+  return `${currentNumber} had to go ${place}.`;
+}
+
+function showEndCard(title, detail) {
+  document.getElementById("endTitle").textContent = title;
+  document.getElementById("endDetail").textContent = detail;
+  document.getElementById("endScore").innerHTML = scoreMarkup();
+  cardTimer = setTimeout(() => document.getElementById("endCard").showModal(), CARD_DELAY);
 }
 
 // ---- Animation ----

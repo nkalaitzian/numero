@@ -33,6 +33,22 @@ const board = (page) => page.$$eval(".spotText", (spots) => spots.map((s) => Num
 const stored = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
 const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
+// For games meant to end: draw a number first and throw it away
+async function startWithoutSkip(page, numbers, options) {
+  await start(page, [999, ...numbers], options);
+  await page.click("#skipButton");
+}
+
+// Take the first open row, or skip, until the game ends
+async function playOut(page) {
+  for (;;) {
+    const open = await openRows(page);
+    if (open.length) await place(page, open[0]);
+    else if (await page.locator("#skipButton").isEnabled()) await page.click("#skipButton");
+    else return;
+  }
+}
+
 async function seed(page, items) {
   await page.evaluate((entries) => {
     for (const [key, value] of entries) localStorage.setItem(key, value);
@@ -53,7 +69,7 @@ test("only rows that keep the list in order are open", async ({ page }) => {
 });
 
 test("a number below the first row ends the game", async ({ page }) => {
-  await start(page, [500, 400]);
+  await startWithoutSkip(page, [500, 400]);
   await place(page, 1);
   expect(await openRows(page)).toEqual([]);
   await expect(page.locator("#rngLabel")).toContainText("You lost");
@@ -62,14 +78,14 @@ test("a number below the first row ends the game", async ({ page }) => {
 });
 
 test("a number above the last row ends the game", async ({ page }) => {
-  await start(page, [500, 600]);
+  await startWithoutSkip(page, [500, 600]);
   await place(page, 10);
   expect(await openRows(page)).toEqual([]);
   await expect(page.locator("#rngLabel")).toContainText("You lost");
 });
 
 test("a number with no empty row between its neighbours ends the game", async ({ page }) => {
-  await start(page, [500, 700, 600]);
+  await startWithoutSkip(page, [500, 700, 600]);
   await place(page, 4);
   await place(page, 5);
   await expect(page.locator("#rngLabel")).toContainText("You lost");
@@ -108,7 +124,7 @@ test("an ongoing game resumes after a reload", async ({ page }) => {
 });
 
 test("a finished game is not resumed", async ({ page }) => {
-  await start(page, [500, 400]);
+  await startWithoutSkip(page, [500, 400]);
   await place(page, 1);
   await page.reload();
   await expect(page.locator("#rngText")).toBeEmpty();
@@ -181,7 +197,7 @@ test.describe("with animations on", () => {
     await start(page, range(1, 10).map((n) => n * 10));
     for (const row of range(1, 10)) await place(page, row);
     await expect(page.locator("#rngText")).toHaveText("⭐");
-    await start(page, [500, 400]);
+    await startWithoutSkip(page, [500, 400]);
     await place(page, 1);
     await expect(page.locator("#rngLabel")).toContainText("You lost");
   });
@@ -204,7 +220,7 @@ for (const [where, numbers, rows, sentence, above, below] of [
   ["below the last row", [500, 600], [10], "600 had to go below row 10.", [10], []],
 ]) {
   test(`a loss shows the number had to go ${where}`, async ({ page }) => {
-    await start(page, numbers);
+    await startWithoutSkip(page, numbers);
     for (const row of rows) await place(page, row);
     await expect(page.locator("#rngLabel")).toContainText(sentence);
     expect(await marked(page, "gap-below")).toEqual(above);
@@ -228,7 +244,7 @@ test("a win shows the card, and Play again starts a new game", async ({ page }) 
 });
 
 test("See board closes the card and keeps the finished board", async ({ page }) => {
-  await start(page, [500, 400]);
+  await startWithoutSkip(page, [500, 400]);
   await place(page, 1);
   await page.click("#seeBoardButton");
   await expect(page.locator("#endCard")).toBeHidden();
@@ -238,7 +254,7 @@ test("See board closes the card and keeps the finished board", async ({ page }) 
 test("starting a new game straight away cancels the card", async ({ page }) => {
   await page.clock.install();
   await page.reload();
-  await start(page, [500, 400]);
+  await startWithoutSkip(page, [500, 400]);
   await place(page, 1);
   await page.click("#newGameButton");
   await page.clock.runFor(5000);
@@ -254,11 +270,6 @@ test.describe("daily challenge", () => {
   });
 
   const current = (page) => page.locator("#rngText").textContent();
-
-  // Always take the first open row, until the game ends
-  async function playOut(page) {
-    while ((await openRows(page)).length) await place(page, (await openRows(page))[0]);
-  }
 
   test("has its own rules, and the same numbers for everyone that day", async ({ page }) => {
     await page.selectOption("#listSizeSelect", "10");
@@ -365,7 +376,7 @@ test.describe("daily challenge", () => {
   });
 
   test("a free game has no Share button", async ({ page }) => {
-    await start(page, [500, 400]);
+    await startWithoutSkip(page, [500, 400]);
     await place(page, 1);
     await page.clock.runFor(2000);
     await expect(page.locator("#endCard")).toBeVisible();
@@ -387,8 +398,96 @@ test("Share also works with the page opened straight from disk", async ({ page }
     navigator.clipboard.write = async () => { throw new Error("blocked"); };
   });
   await page.click("#dailyButton");
-  while ((await openRows(page)).length) await place(page, (await openRows(page))[0]);
+  await playOut(page);
   const download = page.waitForEvent("download");
   await page.click("#shareButton");
   expect((await download).suggestedFilename()).toContain(".png");
+});
+
+const hints = (page) => page.$$eval(".spotButton .hint", (all) => all.map((h) => h.textContent));
+
+test("empty rows hint at the numbers that belong there, between the ones placed", async ({ page }) => {
+  await start(page, [500, 900]);
+  expect((await hints(page)).slice(0, 2)).toEqual(["1–100", "101–200"]);
+  await place(page, 3);
+  expect(await hints(page)).toEqual(["1–249", "250–499", "", "501–571", "572–642", "643–714", "715–785", "786–857", "858–928", "929–1000"]);
+  await expect(page.locator("#spotButton1")).toHaveAttribute("aria-label", "Place in row 1, for about 1–249");
+});
+
+test("hints can be turned off, and stay off", async ({ page }) => {
+  await start(page, [500]);
+  await page.uncheck("#hintsToggle");
+  expect((await hints(page)).join("")).toBe("");
+  await expect(page.locator("#spotButton1")).toHaveText("+");
+  await page.reload();
+  await expect(page.locator("#hintsToggle")).not.toBeChecked();
+  expect((await hints(page)).join("")).toBe("");
+});
+
+test("a number can be skipped once per game", async ({ page }) => {
+  await expect(page.locator("#skipButton")).toBeDisabled();
+  await start(page, [500, 500, 700]);
+  await page.click("#skipButton");
+  await expect(page.locator("#rngText")).toHaveText("700");
+  await expect(page.locator("#skipButton")).toBeDisabled();
+  await page.reload();
+  await expect(page.locator("#rngText")).toHaveText("700");
+  await expect(page.locator("#skipButton")).toBeDisabled();
+  await start(page, [5]);
+  await expect(page.locator("#skipButton")).toBeEnabled();
+});
+
+test("a number with no room waits to be skipped, then the game goes on", async ({ page }) => {
+  await start(page, [500, 400, 600]);
+  await place(page, 1);
+  await expect(page.locator("#rngLabel")).toContainText("No room for 400. Skip it to carry on.");
+  await page.reload();
+  await expect(page.locator("#rngLabel")).toContainText("No room for 400");
+  await queue(page, [600]);
+  await page.click("#skipButton");
+  await expect(page.locator("#rngText")).toHaveText("600");
+  expect(await openRows(page)).toEqual(range(2, 10));
+});
+
+test("the daily challenge allows one skip, remembered after a reload", async ({ page }) => {
+  await page.click("#dailyButton");
+  const first = await page.locator("#rngText").textContent();
+  await page.click("#skipButton");
+  const second = await page.locator("#rngText").textContent();
+  expect(second).not.toBe(first);
+  await page.reload();
+  await page.click("#dailyButton");
+  await expect(page.locator("#rngText")).toHaveText(second);
+  await expect(page.locator("#skipButton")).toBeDisabled();
+});
+
+test("arrow keys move between open rows only, and Enter places", async ({ page }) => {
+  const focused = () => page.evaluate(() => document.activeElement.id);
+  await start(page, [500, 700, 600]);
+  await page.locator("#newGameButton").blur();
+  await page.keyboard.press("ArrowDown");
+  expect(await focused()).toBe("spotButton1");
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  expect((await board(page))[4]).toBe(500);
+  // Rows 6 to 10 are open for 700, and the focus moves to one of them
+  expect(await focused()).toBe("spotButton6");
+  await page.keyboard.press("ArrowUp");
+  expect(await focused()).toBe("spotButton6");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  expect((await board(page))[7]).toBe(700);
+  await page.keyboard.press("ArrowDown");
+  expect(await focused()).toBe("spotButton7");
+});
+
+test("left and right arrows move between columns", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await start(page, [500], { rows: 20 });
+  await page.locator("#spotButton3").focus();
+  await page.keyboard.press("ArrowRight");
+  expect(await page.evaluate(() => document.activeElement.id)).toBe("spotButton13");
+  await page.keyboard.press("ArrowLeft");
+  expect(await page.evaluate(() => document.activeElement.id)).toBe("spotButton3");
 });

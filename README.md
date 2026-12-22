@@ -12,6 +12,12 @@ A small number-sorting game for your browser. Fill the whole list with random nu
 
 Fill every row and you win. If a number has no row to go in, the game is over.
 
+## Help along the way
+
+- **Hints:** each empty row shows roughly which numbers belong there, based on the ones already placed. Untick **Hints** for a harder game.
+- **Skip:** once per game, throw a number away. If a number has no row and you still have your skip, the game waits for you to use it.
+- **Keyboard:** the arrow keys move between open rows, and Enter places the number.
+
 ## Daily challenge
 
 Press **Daily** to play the day's challenge: 20 rows, numbers 1 to 1000, and everyone gets the same numbers in the same order. You get one attempt a day. When it ends, **Share** a picture of your score and which rows you filled.

@@ -121,6 +121,29 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   #newGameButton:active, #playAgainButton:active {
     transform: scale(0.95); }
 
+.hints {
+  color: var(--muted);
+  display: block;
+  font-size: 14px;
+  margin-bottom: 12px; }
+  .hints input {
+    accent-color: var(--action);
+    vertical-align: -2px; }
+
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center; }
+
+#skipButton {
+  background: var(--slot);
+  color: var(--ink);
+  padding: 8px 14px; }
+  #skipButton:disabled {
+    color: var(--muted);
+    cursor: default;
+    opacity: 0.6; }
+
 .board {
   display: grid;
   grid-template-columns: 280px 1fr;
@@ -219,6 +242,7 @@ th {
   text-align: right; }
 
 td {
+  container-type: inline-size;
   height: 32px;
   padding: 0; }
 
@@ -259,6 +283,22 @@ td {
     box-shadow: none;
     color: transparent;
     cursor: default; }
+
+.hint {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap; }
+  .hint:not(:empty) + .plus {
+    display: none; }
+  .spotButton:disabled .hint {
+    color: var(--muted); }
+
+/* Too narrow for a range */
+@container (max-width: 64px) {
+  .hint {
+    display: none; }
+  .hint:not(:empty) + .plus {
+    display: inline; } }
 
 .lost .spotText:not(.gap-above, .gap-below) {
   filter: saturate(0.3); }
@@ -337,8 +377,8 @@ a {
 
   #rngText {
     font-size: 48px;
-    grid-row: 1 / 4;
-    height: 124px; }
+    grid-row: 1 / 3;
+    height: 88px; }
 
   #rngLabel {
     font-size: 14px;
@@ -346,6 +386,17 @@ a {
 
   #scoreLabel {
     margin-bottom: 4px; }
+
+  .hints {
+    grid-column: 1;
+    grid-row: 3;
+    margin: 0;
+    text-align: center; }
+
+  .actions {
+    gap: 4px;
+    justify-content: flex-start;
+    white-space: nowrap; }
 
   .settings {
     flex-wrap: wrap;
@@ -373,8 +424,9 @@ a {
     column-gap: 6px;
     grid-template-columns: 18px minmax(0, 1fr); }
 
-  #newGameButton {
-    padding: 8px 12px; }
+  #newGameButton, #skipButton {
+    font-size: 14px;
+    padding: 8px; }
 
   .spotText {
     font-size: 14px; } }

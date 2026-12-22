@@ -19,6 +19,9 @@ let spots = [];
 let currentNumber = 0;
 let maxNumber = 1000;
 let lost = false;
+// The number thrown away with this game's one skip, or 0 while the skip is unused
+let skipped = 0;
+let showHints = true;
 // The date of the daily challenge being played, or "" in free play
 let dailyDate = "";
 
@@ -35,6 +38,9 @@ window.onload = function () {
     toggleDarkMode();
   }
 
+  showHints = getCookie("hints") != "off";
+  document.getElementById("hintsToggle").checked = showHints;
+
   const savedGame = readStored("game");
   restoreSetting("listSize", savedGame ? savedGame.listSize : getCookie("listSize"));
   restoreSetting("maxNumber", savedGame ? savedGame.maxNumber : getCookie("maxNumber"));
@@ -48,6 +54,9 @@ window.onload = function () {
   document.getElementById("playAgainButton").addEventListener("click", newGame);
   document.getElementById("dailyButton").addEventListener("click", playDaily);
   document.getElementById("shareButton").addEventListener("click", shareResult);
+  document.getElementById("skipButton").addEventListener("click", skipNumber);
+  document.getElementById("hintsToggle").addEventListener("change", toggleHints);
+  document.addEventListener("keydown", moveWithArrows);
   fitBoard();
   window.addEventListener("resize", refitBoard);
 };
@@ -74,12 +83,12 @@ function openRows(board, number) {
 // Every number range must be larger than the longest list, or this never finishes.
 function drawNumber() {
   if (dailyDate) {
-    return dailyNumbers(dailyDate)[filledCount()];
+    return dailyNumbers(dailyDate)[filledCount() + (skipped ? 1 : 0)];
   }
   let number;
   do {
     number = Math.floor(Math.random() * maxNumber) + 1;
-  } while (spots.includes(number));
+  } while (spots.includes(number) || number == skipped);
   return number;
 }
 
@@ -88,7 +97,8 @@ function drawNumber() {
 function dailyNumbers(date) {
   const random = seededRandom(date);
   const numbers = new Set();
-  while (numbers.size < DAILY_ROWS) {
+  // One more than the rows, for the skip
+  while (numbers.size <= DAILY_ROWS) {
     numbers.add(Math.floor(random() * DAILY_MAX) + 1);
   }
   return [...numbers];
@@ -115,7 +125,6 @@ function newGame() {
   closeEndCard();
   dailyDate = "";
   applySettings();
-  lost = false;
   showNumber(drawNumber());
   updateGame();
 }
@@ -125,9 +134,9 @@ function playDaily() {
   closeEndCard();
   dailyDate = today();
   setBoard(DAILY_ROWS, DAILY_MAX);
-  lost = false;
   const saved = readStored("daily");
   if (saved?.date == dailyDate) {
+    skipped = saved.skipped || 0;
     saved.spots.forEach((number, row) => {
       if (number) {
         fillSpot(row, number);
@@ -147,7 +156,8 @@ function today() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-function placeNumber(row) {
+// event.detail is 0 when a button is pressed with the keyboard
+function placeNumber(row, event) {
   const spotText = fillSpot(row, currentNumber);
   spotButtons().forEach((button) => {
     button.disabled = true;
@@ -157,6 +167,15 @@ function placeNumber(row) {
   if (filledCount() < spots.length) {
     showNumber(drawNumber());
   }
+  updateGame();
+  if (event.detail == 0) {
+    focusNear(row);
+  }
+}
+
+function skipNumber() {
+  skipped = currentNumber;
+  showNumber(drawNumber());
   updateGame();
 }
 
@@ -168,7 +187,8 @@ function showNumber(number) {
   animate(numberTile, [{ transform: "scale(0.6) rotate(-6deg)" }, { transform: "none" }], { duration: 450, easing: SPRING });
 
   const rows = openRows(spots, number);
-  lost = rows.length == 0;
+  // With the skip unused, a number with no room can still be thrown away
+  lost = rows.length == 0 && skipped != 0;
   const buttons = spotButtons();
   rows.forEach((row) => {
     buttons[row].disabled = false;
@@ -183,6 +203,8 @@ function updateGame() {
   }
   saveGame();
   showScore();
+  showSkip();
+  updateHints();
   showMessage(score);
   if (lost) {
     const detail = markMissedGap();
@@ -216,7 +238,12 @@ function applySettings() {
 function setBoard(listSize, highest) {
   maxNumber = highest;
   spots = new Array(listSize).fill(0);
+  currentNumber = 0;
+  skipped = 0;
+  lost = false;
   buildBoard();
+  showSkip();
+  updateHints();
 }
 
 // ---- Board ----
@@ -227,11 +254,11 @@ function buildBoard() {
       <th>${row + 1}</th>
       <td>
         <span class="spotText" id="spotText${row + 1}"></span>
-        <button class="spotButton" id="spotButton${row + 1}" aria-label="Place in row ${row + 1}" disabled>+</button>
+        <button class="spotButton" id="spotButton${row + 1}" disabled><span class="hint"></span><span class="plus">+</span></button>
       </td>
     </tr>`).join("");
   spotButtons().forEach((button, row) => {
-    button.addEventListener("click", () => placeNumber(row));
+    button.addEventListener("click", (event) => placeNumber(row, event));
   });
   fitBoard();
 }
@@ -276,6 +303,92 @@ function refitBoard() {
   }
 }
 
+// ---- Skip and hints ----
+
+function showSkip() {
+  const button = document.getElementById("skipButton");
+  button.disabled = !currentNumber || skipped != 0 || lost || filledCount() == spots.length;
+  button.textContent = skipped ? "Skipped" : "Skip";
+}
+
+// For each empty row, an even share of the numbers between the ones placed around it
+function rowHints(board, highest) {
+  const hints = board.map(() => "");
+  let low = 0;
+  let first = 0;
+  [...board, highest + 1].forEach((high, end) => {
+    if (!high) {
+      return;
+    }
+    const share = (high - low - 1) / (end - first);
+    for (let row = first; row < end; row++) {
+      const from = low + 1 + Math.floor((row - first) * share);
+      const to = low + Math.floor((row - first + 1) * share);
+      if (from <= to) {
+        hints[row] = from == to ? `${from}` : `${from}–${to}`;
+      }
+    }
+    low = high;
+    first = end + 1;
+  });
+  return hints;
+}
+
+function updateHints() {
+  const hints = showHints ? rowHints(spots, maxNumber) : [];
+  spotButtons().forEach((button, row) => {
+    const hint = hints[row] || "";
+    button.querySelector(".hint").textContent = hint;
+    button.setAttribute("aria-label", `Place in row ${row + 1}${hint && `, for about ${hint}`}`);
+  });
+}
+
+function toggleHints(event) {
+  showHints = event.target.checked;
+  setCookie("hints", showHints ? "on" : "off");
+  updateHints();
+}
+
+// ---- Keyboard ----
+
+function openButtons() {
+  return spotButtons().filter((button) => !button.disabled && !button.classList.contains("hidden"));
+}
+
+// Up and down go to the previous and next open row, left and right to another column
+function moveWithArrows(event) {
+  const buttons = spotButtons();
+  const current = buttons.indexOf(document.activeElement);
+  const open = openButtons().map((button) => buttons.indexOf(button));
+  // Leave the arrows alone in the settings and the end card
+  if (!open.length || (current == -1 && document.activeElement != document.body)) {
+    return;
+  }
+  const perColumn = Number(document.getElementById("board").style.getPropertyValue("--per-column"));
+  const step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -perColumn, ArrowRight: perColumn }[event.key];
+  if (!step) {
+    return;
+  }
+  event.preventDefault();
+  let target;
+  if (current == -1) {
+    target = step > 0 ? open[0] : open[open.length - 1];
+  } else {
+    // The open row closest to one step away, in that direction
+    const ahead = open.filter((row) => (row - current) * step > 0);
+    target = ahead.sort((a, b) => Math.abs(a - current - step) - Math.abs(b - current - step))[0];
+  }
+  buttons[target]?.focus();
+}
+
+// Keep the keyboard on the board after placing a number
+function focusNear(row) {
+  const buttons = spotButtons();
+  openButtons()
+    .sort((a, b) => Math.abs(buttons.indexOf(a) - row) - Math.abs(buttons.indexOf(b) - row))[0]
+    ?.focus();
+}
+
 // ---- Score and messages ----
 
 function bestScoreKey() {
@@ -300,6 +413,8 @@ function showMessage(score) {
   let message = dailyDate && score == 0 ? "Daily challenge: everyone gets these numbers today." : "";
   if (lost) {
     animate(numberTile, [0, -10, 10, -7, 7, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 450 });
+  } else if (currentNumber && score < spots.length && !openRows(spots, currentNumber).length) {
+    message = `No room for ${currentNumber}. Skip it to carry on.`;
   } else if (score == Math.round(spots.length / 4)) {
     message = "Keep at it!";
   } else if (score == Math.round(spots.length / 2)) {
@@ -487,7 +602,7 @@ function writeStored(key, value) {
 function saveGame() {
   // A daily challenge is kept even when finished, so it cannot be replayed
   if (dailyDate) {
-    writeStored("daily", { date: dailyDate, spots });
+    writeStored("daily", { date: dailyDate, spots, skipped });
     return;
   }
   const ongoing = !lost && filledCount() < spots.length;
@@ -495,6 +610,7 @@ function saveGame() {
     listSize: spots.length,
     maxNumber,
     current: currentNumber,
+    skipped,
     spots,
   } : null);
 }
@@ -504,6 +620,7 @@ function resumeGame(game) {
   if (game.listSize != spots.length || game.maxNumber != maxNumber) {
     return;
   }
+  skipped = game.skipped || 0;
   game.spots.forEach((number, row) => {
     if (number) {
       fillSpot(row, number);

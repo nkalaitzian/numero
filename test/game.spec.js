@@ -551,6 +551,8 @@ test("placing and losing make sounds and vibrate, unless muted", async ({ page }
       start.call(this, when);
     };
   });
+  // Music would add tones of its own
+  await page.context().addCookies([{ name: "music", value: "off", url: page.url() }]);
   await page.reload();
   const heard = () => page.evaluate(() => [window.tones, window.buzzes.length]);
   await startWithoutSkip(page, [500, 600]);
@@ -570,7 +572,7 @@ test("the volume bar opens on hover, and remembers the level through muting", as
   await expect(volume).toHaveAttribute("data-level", "2");
   await expect(slider).toHaveCSS("width", "0px");
   await page.hover("#muteButton");
-  await expect(slider).toHaveCSS("width", "110px");
+  await expect(slider).not.toHaveCSS("width", "0px");
   await slider.fill("3");
   await page.click("#muteButton");
   await expect(volume).toHaveAttribute("data-level", "0");
@@ -588,6 +590,62 @@ test("the volume bar opens on hover, and remembers the level through muting", as
   await expect(volume).toHaveAttribute("data-level", "0");
   await page.click("#muteButton");
   await expect(volume).toHaveAttribute("data-level", "3");
+});
+
+test("music starts after a click, follows the mute and music buttons, and stays off", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.tones = 0;
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) {
+      window.tones += 1;
+      start.call(this, when);
+    };
+  });
+  await page.reload();
+  // music is a variable of the game's script, null while nothing plays
+  const playing = () => page.evaluate("music !== null");
+  expect(await playing()).toBe(false);
+  await page.click("h2");
+  expect(await playing()).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.tones)).toBeGreaterThan(3);
+
+  await page.click("#muteButton");
+  expect(await playing()).toBe(false);
+  await page.click("#muteButton");
+  expect(await playing()).toBe(true);
+
+  const hide = (hidden) => page.evaluate((value) => {
+    Object.defineProperty(document, "hidden", { value, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+  await hide(true);
+  expect(await playing()).toBe(false);
+  await hide(false);
+  expect(await playing()).toBe(true);
+
+  await page.click("#musicButton");
+  expect(await playing()).toBe(false);
+  await page.reload();
+  await page.click("h2");
+  expect(await playing()).toBe(false);
+  await expect(page.locator("#musicButton")).toHaveAttribute("aria-pressed", "false");
+});
+
+test("sound effects can be turned off on their own, and stay off", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.buzzes = 0;
+    navigator.vibrate = () => (window.buzzes += 1);
+  });
+  await page.reload();
+  await page.hover("#muteButton");
+  await page.click("#effectsButton");
+  await page.reload();
+  await expect(page.locator("#effectsButton")).toHaveAttribute("aria-pressed", "false");
+  await start(page, [500, 600]);
+  await place(page, 5);
+  expect(await page.evaluate(() => window.buzzes)).toBe(0);
+  // The music is not affected
+  expect(await page.evaluate("music !== null")).toBe(true);
 });
 
 test("the volume bar works from the keyboard", async ({ page }) => {

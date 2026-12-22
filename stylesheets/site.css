@@ -49,7 +49,8 @@ header button {
 
 .header-actions {
   display: flex;
-  gap: 8px; }
+  gap: 8px;
+  position: relative; }
 
 #dailyButton, #helpButton {
   background: var(--slot);
@@ -89,11 +90,10 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   outline: 3px solid var(--action);
   outline-offset: 2px; }
 
-/* A round button that stretches into a volume bar, over the buttons to its right */
+/* A round button that stretches into a volume bar, over all the header buttons */
 .volume {
   flex-shrink: 0;
   height: 44px;
-  position: relative;
   width: 44px; }
 
 .volume-bar {
@@ -105,6 +105,8 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   left: 0;
   position: absolute;
   top: 0;
+  transition: width 0.2s;
+  width: 44px;
   z-index: 2; }
 
 #muteButton {
@@ -120,19 +122,40 @@ button:focus-visible, select:focus-visible, a:focus-visible {
 #volumeSlider {
   accent-color: var(--action);
   cursor: pointer;
+  flex: 1;
   margin: 0;
+  min-width: 0;
   opacity: 0;
   width: 0;
-  transition: width 0.2s, margin 0.2s, opacity 0.2s; }
+  transition: margin 0.2s, opacity 0.2s; }
+
+.sound-toggle {
+  background: none;
+  border-radius: 50%;
+  color: var(--ink);
+  height: 44px;
+  opacity: 0;
+  overflow: hidden;
+  padding: 0;
+  width: 0;
+  transition: width 0.2s, opacity 0.2s; }
+  .sound-toggle svg {
+    display: block;
+    margin: auto; }
+  .sound-toggle[aria-pressed="true"] .toggle-off {
+    display: none; }
 
 /* :active keeps it open while dragging past the edge */
 .volume:is(:hover, :active, :has(:focus-visible)) {
   .volume-bar {
-    box-shadow: 0 4px 16px rgb(10 14 40 / 0.25); }
+    box-shadow: 0 4px 16px rgb(10 14 40 / 0.25);
+    width: 100%; }
   #volumeSlider {
-    margin-right: 16px;
+    margin-right: 4px;
+    opacity: 1; }
+  .sound-toggle {
     opacity: 1;
-    width: 110px; }
+    width: 44px; }
   /* Open, the icon is the mute button */
   .wave-low, .wave-med, .wave-high {
     display: none; }

@@ -2,6 +2,13 @@
 // What players read under What's new, newest first. Every feature adds a release here (see AGENTS.md).
 const RELEASES = [
   {
+    version: "1.10", date: "2026-12-23", title: "Background music",
+    items: [
+      "Calm music while you play. It follows the volume set on the speaker button.",
+      "Turn off the music or the sound effects on their own, with the note and bell buttons in the volume bar.",
+    ],
+  },
+  {
     version: "1.9", date: "2026-12-23", title: "Day streak",
     items: [
       "The daily challenge counts the days you finish in a row.",

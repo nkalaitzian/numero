@@ -38,6 +38,21 @@
           </svg>
         </button>
         <input type="range" id="volumeSlider" min="0" max="3" step="1" value="2" aria-label="Volume">
+        <button id="musicButton" class="sound-toggle" aria-label="Music" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+            <circle cx="6" cy="18" r="3" fill="currentColor" />
+            <circle cx="17" cy="16" r="3" fill="currentColor" />
+            <path class="toggle-off" d="M4 4l16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+        <button id="effectsButton" class="sound-toggle" aria-label="Sound effects" aria-pressed="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z" fill="currentColor" />
+            <path d="M10 20.5a2 2 0 0 0 4 0z" fill="currentColor" />
+            <path class="toggle-off" d="M4 4l16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
       </div>
     </div>
     <button id="dailyButton" title="Daily challenge">Daily</button>

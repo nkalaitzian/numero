@@ -61,9 +61,17 @@ window.onload = function () {
   numberTile = document.getElementById("rngText");
   messageLabel = document.getElementById("rngLabel");
   darkModeButton = document.getElementById("darkModeToggleButton");
-  darkModeButton.addEventListener("click", toggleDarkMode);
-  if (getCookie("darkMode") == "on") {
+  darkModeButton.addEventListener("click", () => {
     toggleDarkMode();
+    saveDarkMode();
+  });
+  // The device decides until the player picks one with the button
+  const picked = getCookie("darkMode");
+  if (picked ? picked == "on" : window.matchMedia("(prefers-color-scheme: dark)").matches) {
+    toggleDarkMode();
+  }
+  if (picked) {
+    saveDarkMode();
   }
 
   document.getElementById("helpButton").addEventListener("click", showHelp);
@@ -986,7 +994,10 @@ function toggleDarkMode() {
   const label = dark ? "Switch to light mode" : "Switch to dark mode";
   darkModeButton.setAttribute("aria-label", label);
   darkModeButton.title = label;
-  setCookie("darkMode", dark ? "on" : "off");
+}
+
+function saveDarkMode() {
+  setCookie("darkMode", document.body.classList.contains("dark-mode") ? "on" : "off");
 }
 
 // ---- Storage ----

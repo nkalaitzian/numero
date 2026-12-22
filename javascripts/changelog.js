@@ -2,6 +2,10 @@
 // What players read under What's new, newest first. Every feature adds a release here (see AGENTS.md).
 const RELEASES = [
   {
+    version: "1.13", date: "2026-12-23", title: "Dark mode follows your device",
+    items: ["If your device uses dark mode, so does the game, until you pick one with the button."],
+  },
+  {
     version: "1.12", date: "2026-12-23", title: "Link previews",
     items: ["A shared link to the game now shows a title, a description and a picture."],
   },

@@ -796,3 +796,18 @@ test("a shared link has a title, description and picture", async ({ page, reques
   const image = await content("image");
   expect((await request.get(new URL(image).pathname.replace("/numero", ""))).ok()).toBe(true);
 });
+
+test("dark mode follows the device until the player picks one", async ({ page }) => {
+  const dark = /dark-mode/;
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(page.locator("body")).toHaveClass(dark);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.reload();
+  await expect(page.locator("body")).not.toHaveClass(dark);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await page.click("#darkModeToggleButton");
+  await page.reload();
+  await expect(page.locator("body")).not.toHaveClass(dark);
+});

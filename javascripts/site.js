@@ -151,6 +151,8 @@ function generateRng() {
 function generateAndAssignRng() {
   rngValue = generateRng();
   rngText.innerHTML = rngValue;
+  document.body.style.setProperty("--v", rngValue / 1000);
+  animate(rngText, [{ transform: "scale(0.6) rotate(-6deg)" }, { transform: "none" }], { duration: 450, easing: SPRING });
   enableSpotButtons(rngValue);
 }
 
@@ -161,30 +163,70 @@ function assignNumber(spotButton) {
   assignedNumbers.push(parseInt(rngText.innerHTML));
   toggleSpotButtons(false);
   spotButton.target.classList.add("hidden");
+  textTarget.style.setProperty("--v", rngText.innerHTML / 1000);
+  flyToSpot(textTarget);
   if (rngText.innerHTML > maxValueFilled) {
     maxValueFilled = rngText.innerHTML;
   }
   if (rngText.innerHTML < minValueFilled) {
     minValueFilled = rngText.innerHTML;
   }
-  generateAndAssignRng();
+  // A full board is a win, so there is no next number to draw
+  if (assignedNumbers.length < spotButtons.length) {
+    generateAndAssignRng();
+  }
   updateScore(score + 1);
+}
+
+const SPRING = "cubic-bezier(0.3, 1.5, 0.5, 1)";
+
+function animate(element, keyframes, options) {
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    element.animate(keyframes, options);
+  }
+}
+
+// Move the placed number from the panel into its row
+function flyToSpot(spotText) {
+  const from = rngText.getBoundingClientRect();
+  const to = spotText.getBoundingClientRect();
+  const x = from.left + from.width / 2 - (to.left + to.width / 2);
+  const y = from.top + from.height / 2 - (to.top + to.height / 2);
+  animate(spotText, [
+    { transform: `translate(${x}px, ${y}px) scale(0.5, 1.6)`, zIndex: 2 },
+    { transform: "none", zIndex: 2 },
+  ], { duration: 480, easing: "cubic-bezier(0.3, 1.2, 0.4, 1)" });
+}
+
+// Send a wave down the finished board
+function celebrate() {
+  spotButtons.forEach((spotButton, i) => {
+    animate(document.getElementById(spotButton.dataset["textTarget"]), [
+      { transform: "none" },
+      { transform: "translateX(3%) scale(1.02)", filter: "brightness(1.12)" },
+      { transform: "none" },
+    ], { duration: 600, delay: 450 + i * 45, iterations: 2, easing: "ease-in-out" });
+  });
 }
 
 function updateScore(newScore) {
   score = newScore;
   scoreLabel = document.getElementById("scoreLabel");
   scoreLabel.innerHTML = "Score <strong>" + score + "</strong>/20";
+  document.body.classList.toggle("lost", lost);
   if (lost) {
-    rngLabel.innerHTML = "<strong>No available moves.</br>You lost :(</strong>";
+    rngLabel.innerHTML = "<strong>No available moves.<br>You lost :(</strong>";
+    animate(rngText, [0, -10, 10, -7, 7, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 450 });
   } else if (score == 5) {
-    rngLabel.innerHTML = "<strong>Keep at it!</strong";
+    rngLabel.innerHTML = "<strong>Keep at it!</strong>";
   } else if (score == 10) {
-    rngLabel.innerHTML = "<strong>Halfway point!</strong";
+    rngLabel.innerHTML = "<strong>Halfway point!</strong>";
   } else if (score == 15) {
-    rngLabel.innerHTML = "<strong>You're almost there!</strong";
+    rngLabel.innerHTML = "<strong>You're almost there!</strong>";
   } else if (score == 20) {
-    rngLabel.innerHTML = "<strong>You Won! Here's a star: ⭐</strong";
+    rngLabel.innerHTML = "<strong>You won! Here's a star.</strong>";
+    rngText.innerHTML = "⭐";
+    celebrate();
   } else {
     rngLabel.innerHTML = "";
   }

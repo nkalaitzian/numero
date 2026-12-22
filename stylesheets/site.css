@@ -200,12 +200,12 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   opacity: 0;
   transform: rotate(120deg) scale(0.3); }
 
-#newGameButton, #playAgainButton, #closeHelpButton, #closeNewsButton {
+#newGameButton, #playAgainButton, #closeHelpButton, #closeNewsButton, #discardButton {
   background: var(--action);
   color: var(--on-action);
   padding: 12px 22px;
   transition: transform 0.15s; }
-  #newGameButton:active, #playAgainButton:active, #closeHelpButton:active, #closeNewsButton:active {
+  #newGameButton:active, #playAgainButton:active, #closeHelpButton:active, #closeNewsButton:active, #discardButton:active {
     transform: scale(0.95); }
 
 .toggles {
@@ -433,7 +433,7 @@ td {
     gap: 12px;
     justify-content: center; }
 
-#seeBoardButton, #shareButton {
+#seeBoardButton, #shareButton, #keepButton {
   background: var(--slot);
   color: var(--ink);
   padding: 12px 18px; }

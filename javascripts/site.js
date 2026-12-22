@@ -13,6 +13,7 @@ let assignedNumbers = [];
 let score = 0;
 let lost = false;
 let darkModeButton = null;
+let fittedWidth = 0;
 
 function init() {
   rngText = document.getElementById("rngText");
@@ -31,6 +32,8 @@ function init() {
     resumeGame(savedGame);
   }
   document.getElementById("newGameButton").addEventListener("click", newGame);
+  fitBoard();
+  window.addEventListener("resize", refitBoard);
 }
 
 // Select the saved choice, unless it is no longer one of the options
@@ -113,6 +116,32 @@ function buildBoard() {
   spotButtons.forEach((spotButton) => {
     spotButton.addEventListener("click", assignNumber);
   });
+  fitBoard();
+}
+
+// Split the rows into as many columns as it takes to see them all without scrolling
+function fitBoard() {
+  const board = document.getElementById("board");
+  const phone = window.matchMedia("(max-width: 640px)").matches;
+  const pitch = board.querySelector("tr").offsetHeight + 4;
+  // On a phone the footer can stay below the fold
+  const below = phone ? 16 : document.querySelector("footer").offsetHeight + 24;
+  const room = window.innerHeight - board.getBoundingClientRect().top - window.scrollY - below;
+  board.style.setProperty("--per-column", rowsPerColumn(listSize, Math.floor((room + 4) / pitch)));
+  fittedWidth = window.innerWidth;
+}
+
+// shortcut: 4 columns at most, so very short windows still scroll
+function rowsPerColumn(rows, fit) {
+  const columns = Math.min(4, Math.ceil(rows / Math.max(1, fit)));
+  return Math.ceil(rows / columns);
+}
+
+// A phone's address bar changes the height while scrolling; don't reshuffle the board for that
+function refitBoard() {
+  if (window.innerWidth != fittedWidth || !window.matchMedia("(max-width: 640px)").matches) {
+    fitBoard();
+  }
 }
 
 // Massively enable all assign buttons

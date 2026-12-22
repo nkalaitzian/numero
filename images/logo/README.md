@@ -1,4 +1,4 @@
-# Numbers Game logo guide
+# Numero logo guide
 
 **Idea:** the № sign, with its "o" as a number tile landing on its slot.
 
@@ -17,7 +17,7 @@ Use SVG where you can. `png/` has transparent copies for everything else.
 ## Space and size
 
 - **Clear space:** keep one pink tile's width empty on every side of the artwork.
-- **Minimum width on screen:** horizontal 120 px, stacked 80 px, symbol 24 px. Below that, use `icons/favicon.svg`.
+- **Minimum width on screen:** horizontal 80 px, stacked 48 px, symbol 24 px. Below that, use `icons/favicon.svg`.
 
 ## Colour
 

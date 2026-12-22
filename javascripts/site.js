@@ -4,6 +4,10 @@ const SPRING = "cubic-bezier(0.3, 1.5, 0.5, 1)";
 const PHONE = "(max-width: 640px)";
 // Long enough to see the finished board before the card covers it
 const CARD_DELAY = 1800;
+// The daily challenge has the same rules for everyone
+const DAILY_ROWS = 20;
+const DAILY_MAX = 1000;
+const GAME_URL = "https://nkalaitzian.github.io/numero/";
 
 // Page elements, looked up once the page has loaded
 let numberTile = null;
@@ -15,9 +19,12 @@ let spots = [];
 let currentNumber = 0;
 let maxNumber = 1000;
 let lost = false;
+// The date of the daily challenge being played, or "" in free play
+let dailyDate = "";
 
 let fittedWidth = 0;
 let cardTimer = 0;
+let shareImage = null;
 
 window.onload = function () {
   numberTile = document.getElementById("rngText");
@@ -39,6 +46,8 @@ window.onload = function () {
 
   document.getElementById("newGameButton").addEventListener("click", newGame);
   document.getElementById("playAgainButton").addEventListener("click", newGame);
+  document.getElementById("dailyButton").addEventListener("click", playDaily);
+  document.getElementById("shareButton").addEventListener("click", shareResult);
   fitBoard();
   window.addEventListener("resize", refitBoard);
 };
@@ -64,11 +73,36 @@ function openRows(board, number) {
 // A number that is not on the board yet.
 // Every number range must be larger than the longest list, or this never finishes.
 function drawNumber() {
+  if (dailyDate) {
+    return dailyNumbers(dailyDate)[filledCount()];
+  }
   let number;
   do {
     number = Math.floor(Math.random() * maxNumber) + 1;
   } while (spots.includes(number));
   return number;
+}
+
+// The numbers of one day's challenge, in the order they come up. Changing this
+// changes the challenge for everyone, including games already under way.
+function dailyNumbers(date) {
+  const random = seededRandom(date);
+  const numbers = new Set();
+  while (numbers.size < DAILY_ROWS) {
+    numbers.add(Math.floor(random() * DAILY_MAX) + 1);
+  }
+  return [...numbers];
+}
+
+// Like Math.random, but the same seed always gives the same sequence (mulberry32)
+function seededRandom(seed) {
+  let state = [...seed].reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16777619), 2166136261);
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), state | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 function filledCount() {
@@ -78,12 +112,39 @@ function filledCount() {
 // ---- Turns ----
 
 function newGame() {
-  clearTimeout(cardTimer);
-  document.getElementById("endCard").close();
+  closeEndCard();
+  dailyDate = "";
   applySettings();
   lost = false;
   showNumber(drawNumber());
   updateGame();
+}
+
+// Start today's challenge, or go back to it. It can only be played once.
+function playDaily() {
+  closeEndCard();
+  dailyDate = today();
+  setBoard(DAILY_ROWS, DAILY_MAX);
+  lost = false;
+  const saved = readStored("daily");
+  if (saved?.date == dailyDate) {
+    saved.spots.forEach((number, row) => {
+      if (number) {
+        fillSpot(row, number);
+      }
+    });
+  }
+  if (filledCount() < spots.length) {
+    showNumber(drawNumber());
+  }
+  updateGame();
+}
+
+// The player's local date, as 2026-12-22
+function today() {
+  const now = new Date();
+  const pad = (part) => String(part).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 function placeNumber(row) {
@@ -117,7 +178,7 @@ function showNumber(number) {
 // Save the progress and show where the game stands
 function updateGame() {
   const score = filledCount();
-  if (score > bestScore()) {
+  if (!dailyDate && score > bestScore()) {
     writeStored(bestScoreKey(), score);
   }
   saveGame();
@@ -148,6 +209,12 @@ function applySettings() {
   maxNumber = parseInt(document.getElementById("maxNumberSelect").value);
   setCookie("listSize", listSize);
   setCookie("maxNumber", maxNumber);
+  setBoard(listSize, maxNumber);
+}
+
+// Lay out an empty board
+function setBoard(listSize, highest) {
+  maxNumber = highest;
   spots = new Array(listSize).fill(0);
   buildBoard();
 }
@@ -224,12 +291,13 @@ function showScore() {
 }
 
 function scoreMarkup() {
-  return `Score <strong>${filledCount()}</strong>/${spots.length} <span>Best <strong>${bestScore()}</strong></span>`;
+  const extra = dailyDate ? "Daily" : `Best <strong>${bestScore()}</strong>`;
+  return `Score <strong>${filledCount()}</strong>/${spots.length} <span>${extra}</span>`;
 }
 
 function showMessage(score) {
   document.body.classList.toggle("lost", lost);
-  let message = "";
+  let message = dailyDate && score == 0 ? "Daily challenge: everyone gets these numbers today." : "";
   if (lost) {
     animate(numberTile, [0, -10, 10, -7, 7, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 450 });
   } else if (score == Math.round(spots.length / 4)) {
@@ -267,7 +335,92 @@ function showEndCard(title, detail) {
   document.getElementById("endTitle").textContent = title;
   document.getElementById("endDetail").textContent = detail;
   document.getElementById("endScore").innerHTML = scoreMarkup();
+  document.getElementById("shareButton").hidden = !dailyDate;
+  document.getElementById("shareButton").textContent = "Share";
+  if (dailyDate) {
+    // Drawn ahead of the click: browsers only allow sharing right after one
+    shareImage = drawShareImage();
+  }
+  document.getElementById("playAgainButton").textContent = dailyDate ? "Free play" : "Play again";
   cardTimer = setTimeout(() => document.getElementById("endCard").showModal(), CARD_DELAY);
+}
+
+function closeEndCard() {
+  clearTimeout(cardTimer);
+  document.getElementById("endCard").close();
+}
+
+// A picture of the score and which rows were filled, without giving the numbers away
+async function drawShareImage() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1080;
+  const context = canvas.getContext("2d");
+  const font = window.getComputedStyle(document.body).fontFamily;
+  const write = (text, x, y, size, color, align = "center") => {
+    context.font = `700 ${size}px ${font}`;
+    context.fillStyle = color;
+    context.textAlign = align;
+    context.fillText(text, x, y);
+  };
+
+  context.fillStyle = "#171b40";
+  context.fillRect(0, 0, 1080, 1080);
+
+  // Opened straight from disk, a picture with an image file in it cannot be exported
+  if (window.location.protocol == "file:") {
+    write("Numero", 540, 160, 90, "#eceffe");
+  } else {
+    const logo = new Image();
+    logo.src = "images/logo/png/horizontal-dark.png";
+    await logo.decode();
+    context.drawImage(logo, 340, 60, 400, 128);
+  }
+
+  write(`Daily challenge · ${dailyDate}`, 540, 260, 40, "#a9b1de");
+  write(`${filledCount()}/${spots.length}`, 540, 380, 110, "#eceffe");
+
+  // Two columns of ten, like the board
+  spots.forEach((spot, row) => {
+    const x = row < 10 ? 190 : 610;
+    const y = 430 + (row % 10) * 52;
+    context.fillStyle = spot ? "#ffa4ba" : "#2a3064";
+    context.beginPath();
+    context.roundRect(x, y, 340, 40, 10);
+    context.fill();
+    write(row + 1, x - 14, y + 30, 26, "#a9b1de", "right");
+  });
+
+  write(GAME_URL.replace("https://", "").replace(/\/$/, ""), 540, 1030, 34, "#a9b1de");
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+}
+
+// Use the device's share sheet if it takes pictures, otherwise copy it, otherwise download it
+async function shareResult() {
+  const button = document.getElementById("shareButton");
+  const image = await shareImage;
+  const file = new File([image], `numero-${dailyDate}.png`, { type: "image/png" });
+  try {
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], text: GAME_URL });
+    } else {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": image })]);
+      button.textContent = "Copied!";
+    }
+  } catch (error) {
+    // Closing the share sheet is not a failure
+    if (error.name != "AbortError") {
+      downloadImage(file);
+      button.textContent = "Saved!";
+    }
+  }
+}
+
+function downloadImage(file) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  URL.revokeObjectURL(link.href);
 }
 
 // ---- Animation ----
@@ -332,6 +485,11 @@ function writeStored(key, value) {
 
 // Only an ongoing game can be resumed, so a finished one is cleared
 function saveGame() {
+  // A daily challenge is kept even when finished, so it cannot be replayed
+  if (dailyDate) {
+    writeStored("daily", { date: dailyDate, spots });
+    return;
+  }
   const ongoing = !lost && filledCount() < spots.length;
   writeStored("game", ongoing ? {
     listSize: spots.length,

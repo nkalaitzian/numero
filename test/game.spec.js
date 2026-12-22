@@ -244,3 +244,151 @@ test("starting a new game straight away cancels the card", async ({ page }) => {
   await page.clock.runFor(5000);
   await expect(page.locator("#endCard")).toBeHidden();
 });
+
+test.describe("daily challenge", () => {
+  const today = new Date(2026, 11, 22, 12);
+
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: today });
+    await page.reload();
+  });
+
+  const current = (page) => page.locator("#rngText").textContent();
+
+  // Always take the first open row, until the game ends
+  async function playOut(page) {
+    while ((await openRows(page)).length) await place(page, (await openRows(page))[0]);
+  }
+
+  test("has its own rules, and the same numbers for everyone that day", async ({ page }) => {
+    await page.selectOption("#listSizeSelect", "10");
+    await page.click("#dailyButton");
+    expect(await openRows(page)).toEqual(range(1, 20));
+    await expect(page.locator("#rngLabel")).toContainText("Daily challenge");
+    const first = await current(page);
+    await place(page, 10);
+    const second = await current(page);
+
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.click("#dailyButton");
+    expect(await current(page)).toBe(first);
+    await place(page, 3);
+    expect(await current(page)).toBe(second);
+  });
+
+  test("changes the next day", async ({ page }) => {
+    await page.click("#dailyButton");
+    const first = [await current(page)];
+    await place(page, 10);
+    first.push(await current(page));
+    await page.clock.setSystemTime(new Date(2026, 11, 23, 12));
+    await page.click("#dailyButton");
+    expect((await board(page)).filter(Boolean)).toEqual([]);
+    const next = [await current(page)];
+    await place(page, 10);
+    next.push(await current(page));
+    expect(next).not.toEqual(first);
+  });
+
+  test("is resumed where it was left, without touching free play or best scores", async ({ page }) => {
+    await start(page, [500, 600]);
+    await place(page, 5);
+    await page.click("#dailyButton");
+    await place(page, 10);
+    const spots = await board(page);
+    const next = await current(page);
+    await page.reload();
+    await expect(page.locator("#rngText")).toHaveText("600");
+    await page.click("#dailyButton");
+    expect(await board(page)).toEqual(spots);
+    expect(await current(page)).toBe(next);
+    expect(await stored(page, "best-20-1000")).toBeNull();
+  });
+
+  test("can only be played once a day", async ({ page }) => {
+    await page.click("#dailyButton");
+    await playOut(page);
+    const spots = await board(page);
+    await page.reload();
+    await page.click("#dailyButton");
+    expect(await board(page)).toEqual(spots);
+    expect(await openRows(page)).toEqual([]);
+    await page.clock.runFor(100);
+    await expect(page.locator("#endCard")).toBeVisible();
+  });
+
+  // Finish the challenge with a stand-in for the device's sharing
+  async function finishWith(page, { canShare, copyFails = false }) {
+    await page.evaluate(([sheet, fails]) => {
+      navigator.canShare = () => sheet;
+      navigator.share = async ({ files }) => { window.shared = files[0]; };
+      navigator.clipboard.write = async (items) => {
+        if (fails) throw new Error("blocked");
+        window.shared = await items[0].getType("image/png");
+      };
+    }, [canShare, copyFails]);
+    await page.click("#dailyButton");
+    await playOut(page);
+    await page.clock.runFor(2000);
+  }
+
+  // The size of the shared picture, and which of its 20 row tiles are filled in
+  const sharedPicture = (page) => page.evaluate(async () => {
+    const bitmap = await createImageBitmap(window.shared);
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+    context.drawImage(bitmap, 0, 0);
+    const rows = Array.from({ length: 20 }, (_, row) => {
+      const [red] = context.getImageData(row < 10 ? 360 : 780, 450 + (row % 10) * 52, 1, 1).data;
+      return red > 200;
+    });
+    return { type: window.shared.type, width: bitmap.width, height: bitmap.height, rows };
+  });
+
+  for (const [how, canShare, label] of [["sent to the share sheet", true, "Share"], ["copied without a share sheet", false, "Copied!"]]) {
+    test(`Share gives a picture of the filled rows, ${how}`, async ({ page }) => {
+      await finishWith(page, { canShare });
+      const filled = (await board(page)).map(Boolean);
+      await page.click("#shareButton");
+      await page.waitForFunction(() => window.shared);
+      expect(await sharedPicture(page)).toEqual({ type: "image/png", width: 1080, height: 1080, rows: filled });
+      await expect(page.locator("#shareButton")).toHaveText(label);
+    });
+  }
+
+  test("Share downloads the picture when it cannot be shared or copied", async ({ page }) => {
+    await finishWith(page, { canShare: false, copyFails: true });
+    const download = page.waitForEvent("download");
+    await page.click("#shareButton");
+    expect((await download).suggestedFilename()).toBe("numero-2026-12-22.png");
+    await expect(page.locator("#shareButton")).toHaveText("Saved!");
+  });
+
+  test("a free game has no Share button", async ({ page }) => {
+    await start(page, [500, 400]);
+    await place(page, 1);
+    await page.clock.runFor(2000);
+    await expect(page.locator("#endCard")).toBeVisible();
+    await expect(page.locator("#shareButton")).toBeHidden();
+  });
+
+  test("the header fits on a small phone", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const button = await page.locator("#darkModeToggleButton").boundingBox();
+    expect(button.x + button.width).toBeLessThanOrEqual(320);
+    expect((await page.locator("header").boundingBox()).height).toBeLessThan(80);
+  });
+});
+
+test("Share also works with the page opened straight from disk", async ({ page }) => {
+  await page.goto(require("node:url").pathToFileURL(require("node:path").resolve("index.html")).href);
+  await page.evaluate(() => {
+    navigator.canShare = () => false;
+    navigator.clipboard.write = async () => { throw new Error("blocked"); };
+  });
+  await page.click("#dailyButton");
+  while ((await openRows(page)).length) await place(page, (await openRows(page))[0]);
+  const download = page.waitForEvent("download");
+  await page.click("#shareButton");
+  expect((await download).suggestedFilename()).toContain(".png");
+});

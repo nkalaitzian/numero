@@ -12,6 +12,10 @@ A small number-sorting game for your browser. Fill the whole list with random nu
 
 Fill every row and you win. If a number has no row to go in, the game is over.
 
+## Daily challenge
+
+Press **Daily** to play the day's challenge: 20 rows, numbers 1 to 1000, and everyone gets the same numbers in the same order. You get one attempt a day. When it ends, **Share** a picture of your score and which rows you filled.
+
 ## Make it easier or harder
 
 The standard game has 20 rows and numbers from 1 to 1000. You can choose 10 to 30 rows, and a highest number from 100 to 5000. Fewer rows make an easier game. Changes apply when you start a new game.

@@ -22,6 +22,8 @@ let lost = false;
 // The number thrown away with this game's one skip, or 0 while the skip is unused
 let skipped = 0;
 let showHints = true;
+let soundOn = true;
+let audio = null;
 // The date of the daily challenge being played, or "" in free play
 let dailyDate = "";
 
@@ -37,6 +39,13 @@ window.onload = function () {
   if (getCookie("darkMode") == "on") {
     toggleDarkMode();
   }
+
+  document.getElementById("helpButton").addEventListener("click", showHelp);
+  document.getElementById("soundToggle").addEventListener("change", toggleSound);
+  soundOn = getCookie("sound") != "off";
+  document.getElementById("soundToggle").checked = soundOn;
+  // The settings cookie is written on every visit, so it marks someone who has played
+  const firstVisit = !readStored("seenHelp") && !getCookie("listSize");
 
   showHints = getCookie("hints") != "off";
   document.getElementById("hintsToggle").checked = showHints;
@@ -59,6 +68,9 @@ window.onload = function () {
   document.addEventListener("keydown", moveWithArrows);
   fitBoard();
   window.addEventListener("resize", refitBoard);
+  if (firstVisit) {
+    showHelp();
+  }
 };
 
 // ---- Rules ----
@@ -167,7 +179,7 @@ function placeNumber(row, event) {
   if (filledCount() < spots.length) {
     showNumber(drawNumber());
   }
-  updateGame();
+  updateGame({ played: true });
   if (event.detail == 0) {
     focusNear(row);
   }
@@ -176,7 +188,7 @@ function placeNumber(row, event) {
 function skipNumber() {
   skipped = currentNumber;
   showNumber(drawNumber());
-  updateGame();
+  updateGame({ played: true });
 }
 
 // Show the number to be placed and open the rows that can take it
@@ -195,8 +207,9 @@ function showNumber(number) {
   });
 }
 
-// Save the progress and show where the game stands
-function updateGame() {
+// Save the progress and show where the game stands. "played" marks a move just made,
+// as opposed to a game being brought back, which is not counted or announced again.
+function updateGame({ played = false } = {}) {
   const score = filledCount();
   if (!dailyDate && score > bestScore()) {
     writeStored(bestScoreKey(), score);
@@ -206,12 +219,30 @@ function updateGame() {
   showSkip();
   updateHints();
   showMessage(score);
+  if (played) {
+    announceMove(score);
+  }
   if (lost) {
     const detail = markMissedGap();
     messageLabel.innerHTML = `<strong>You lost :(</strong><br>${detail}`;
     showEndCard("You lost", detail);
   } else if (score == spots.length) {
     showEndCard("You won!", "Every row is filled, in order.");
+  }
+}
+
+// Sound and vibration for the move, and the stats once it ends the game
+function announceMove(score) {
+  const won = score == spots.length;
+  if (won || lost) {
+    recordResult(score, won);
+  }
+  if (won) {
+    playSound([523, 659, 784, 1047], [40, 60, 40, 60, 80]);
+  } else if (lost) {
+    playSound([330, 247, 165], [200]);
+  } else {
+    playSound([660], [20]);
   }
 }
 
@@ -349,6 +380,65 @@ function toggleHints(event) {
   updateHints();
 }
 
+// ---- Stats and help ----
+
+function statsKey() {
+  return dailyDate ? "stats-daily" : `stats-${spots.length}-${maxNumber}`;
+}
+
+function readStats() {
+  return readStored(statsKey()) || { played: 0, total: 0, streak: 0 };
+}
+
+function recordResult(score, won) {
+  const { played, total, streak } = readStats();
+  writeStored(statsKey(), { played: played + 1, total: total + score, streak: won ? streak + 1 : 0 });
+}
+
+function statsText() {
+  const { played, total, streak } = readStats();
+  const average = played ? Math.round((total / played) * 10) / 10 : 0;
+  return `Played ${played} · Average ${average} · Win streak ${streak}`;
+}
+
+function showHelp() {
+  const mode = dailyDate ? "Daily challenge" : `${spots.length} rows, 1–${maxNumber}`;
+  document.getElementById("helpStats").textContent = `${mode}: ${statsText()}`;
+  writeStored("seenHelp", true);
+  document.getElementById("helpCard").showModal();
+}
+
+// ---- Sound ----
+
+// Short generated tones, so there are no sound files to load
+function playSound(notes, vibration) {
+  if (!soundOn) {
+    return;
+  }
+  navigator.vibrate?.(vibration);
+  if (!window.AudioContext) {
+    return;
+  }
+  // Browsers only allow audio to start after a click or key press, so create it late
+  audio ??= new AudioContext();
+  notes.forEach((frequency, i) => {
+    const start = audio.currentTime + i * 0.11;
+    const tone = audio.createOscillator();
+    const volume = audio.createGain();
+    tone.frequency.value = frequency;
+    volume.gain.setValueAtTime(0.08, start);
+    volume.gain.exponentialRampToValueAtTime(0.001, start + 0.1);
+    tone.connect(volume).connect(audio.destination);
+    tone.start(start);
+    tone.stop(start + 0.1);
+  });
+}
+
+function toggleSound(event) {
+  soundOn = event.target.checked;
+  setCookie("sound", soundOn ? "on" : "off");
+}
+
 // ---- Keyboard ----
 
 function openButtons() {
@@ -450,6 +540,7 @@ function showEndCard(title, detail) {
   document.getElementById("endTitle").textContent = title;
   document.getElementById("endDetail").textContent = detail;
   document.getElementById("endScore").innerHTML = scoreMarkup();
+  document.getElementById("endStats").textContent = statsText();
   document.getElementById("shareButton").hidden = !dailyDate;
   document.getElementById("shareButton").textContent = "Share";
   if (dailyDate) {

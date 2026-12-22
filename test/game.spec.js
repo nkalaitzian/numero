@@ -10,6 +10,8 @@ test.beforeEach(async ({ page }) => {
     const random = Math.random;
     window.draws = [];
     Math.random = () => (window.draws.length ? window.draws.shift() : random());
+    // Most tests are about a returning player, who is not shown "How to play"
+    localStorage.setItem("seenHelp", "true");
   });
   await page.goto("/");
 });
@@ -490,4 +492,72 @@ test("left and right arrows move between columns", async ({ page }) => {
   expect(await page.evaluate(() => document.activeElement.id)).toBe("spotButton13");
   await page.keyboard.press("ArrowLeft");
   expect(await page.evaluate(() => document.activeElement.id)).toBe("spotButton3");
+});
+
+test("How to play opens for a first-time visitor only", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL });
+  await page.goto("/");
+  await expect(page.locator("#helpCard")).toBeVisible();
+  await page.click("#closeHelpButton");
+  await page.reload();
+  await expect(page.locator("#helpCard")).toBeHidden();
+  await page.click("#helpButton");
+  await expect(page.locator("#helpCard")).toContainText("lowest at the top");
+  // Someone who played before "How to play" existed is not a first-time visitor
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.locator("#helpCard")).toBeHidden();
+  await page.close();
+});
+
+test("stats count finished games, separately for each setting and the daily challenge", async ({ page }) => {
+  const stats = page.locator("#helpStats");
+  // An abandoned game does not count
+  await start(page, [500]);
+  await place(page, 1);
+  await start(page, range(1, 10).map((n) => n * 10));
+  for (const row of range(1, 10)) await place(page, row);
+  await expect(page.locator("#endStats")).toHaveText("Played 1 · Average 10 · Win streak 1");
+  await startWithoutSkip(page, [500, 400]);
+  await place(page, 1);
+  await expect(page.locator("#endStats")).toHaveText("Played 2 · Average 5.5 · Win streak 0");
+  await page.reload();
+  await page.click("#helpButton");
+  await expect(stats).toHaveText("10 rows, 1–1000: Played 2 · Average 5.5 · Win streak 0");
+  await page.click("#closeHelpButton");
+
+  await page.click("#dailyButton");
+  await playOut(page);
+  const score = (await board(page)).filter(Boolean).length;
+  // Looking at a finished challenge again does not count it again
+  await page.reload();
+  await page.click("#dailyButton");
+  await page.locator("#endCard").waitFor();
+  await page.click("#seeBoardButton");
+  await page.click("#helpButton");
+  await expect(stats).toContainText(`Daily challenge: Played 1 · Average ${score} ·`);
+});
+
+test("placing and losing make sounds and vibrate, unless muted", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.tones = 0;
+    window.buzzes = [];
+    navigator.vibrate = (pattern) => window.buzzes.push(pattern);
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) {
+      window.tones += 1;
+      start.call(this, when);
+    };
+  });
+  await page.reload();
+  const heard = () => page.evaluate(() => [window.tones, window.buzzes.length]);
+  await startWithoutSkip(page, [500, 600]);
+  const [tones, buzzes] = await heard();
+  await place(page, 5);
+  expect(await heard()).toEqual([tones + 1, buzzes + 1]);
+  await page.uncheck("#soundToggle");
+  await place(page, 10);
+  expect(await heard()).toEqual([tones + 1, buzzes + 1]);
+  await page.reload();
+  await expect(page.locator("#soundToggle")).not.toBeChecked();
 });

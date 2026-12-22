@@ -51,10 +51,15 @@ header button {
   display: flex;
   gap: 8px; }
 
-#dailyButton {
+#dailyButton, #helpButton {
   background: var(--slot);
   color: var(--ink);
   padding: 0 14px; }
+
+#helpButton {
+  border-radius: 50%;
+  padding: 0;
+  width: 44px; }
 
 h2 {
   margin: 0;
@@ -113,20 +118,22 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   opacity: 0;
   transform: rotate(120deg) scale(0.3); }
 
-#newGameButton, #playAgainButton {
+#newGameButton, #playAgainButton, #closeHelpButton {
   background: var(--action);
   color: var(--on-action);
   padding: 12px 22px;
   transition: transform 0.15s; }
-  #newGameButton:active, #playAgainButton:active {
+  #newGameButton:active, #playAgainButton:active, #closeHelpButton:active {
     transform: scale(0.95); }
 
-.hints {
+.toggles {
   color: var(--muted);
-  display: block;
+  display: flex;
   font-size: 14px;
+  gap: 16px;
+  justify-content: center;
   margin-bottom: 12px; }
-  .hints input {
+  .toggles input {
     accent-color: var(--action);
     vertical-align: -2px; }
 
@@ -310,7 +317,7 @@ td {
 .spotText.gap-below {
   box-shadow: 0 4px 0 var(--ink); }
 
-#endCard {
+.card {
   background: var(--surface);
   border: 0;
   border-radius: 24px;
@@ -320,18 +327,25 @@ td {
   padding: 24px;
   text-align: center;
   width: calc(100% - 64px); }
-  #endCard::backdrop {
+  .card ol {
+    margin: 0 0 16px;
+    padding-left: 20px;
+    text-align: left; }
+  #endStats, #helpStats {
+    color: var(--muted);
+    font-size: 14px; }
+  .card::backdrop {
     background: rgb(10 14 40 / 0.5); }
-  #endCard h3 {
+  .card h3 {
     font-size: 28px;
     margin: 0 0 8px; }
-  #endCard p {
+  .card p {
     margin: 0 0 16px; }
   #endCard strong {
     font-size: 22px; }
   #endCard span {
     margin-left: 12px; }
-  #endCard form {
+  .card form {
     display: flex;
     flex-wrap: wrap;
     gap: 12px;
@@ -387,11 +401,19 @@ a {
   #scoreLabel {
     margin-bottom: 4px; }
 
-  .hints {
+  .toggles {
+    align-items: center;
+    flex-direction: column;
+    gap: 2px;
     grid-column: 1;
     grid-row: 3;
-    margin: 0;
-    text-align: center; }
+    margin: 0; }
+
+  .header-actions {
+    gap: 6px; }
+
+  #dailyButton {
+    padding: 0 10px; }
 
   .actions {
     gap: 4px;

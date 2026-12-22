@@ -77,6 +77,7 @@ window.onload = function () {
 
   document.getElementById("newGameButton").addEventListener("click", newGame);
   document.getElementById("playAgainButton").addEventListener("click", newGame);
+  document.getElementById("discardButton").addEventListener("click", startGame);
   document.getElementById("dailyButton").addEventListener("click", playDaily);
   document.getElementById("shareButton").addEventListener("click", shareResult);
   document.getElementById("skipButton").addEventListener("click", skipNumber);
@@ -151,6 +152,23 @@ function filledCount() {
 
 function newGame() {
   closeEndCard();
+  const saved = readStored("game");
+  const chosen = (name) => Number(document.getElementById(name + "Select").value);
+  // Coming back from the daily challenge picks up the free game it interrupted
+  if (dailyDate && saved?.listSize == chosen("listSize") && saved.maxNumber == chosen("maxNumber")) {
+    dailyDate = "";
+    applySettings();
+    resumeGame(saved);
+  } else if (saved?.skipped || saved?.spots?.some(Boolean)) {
+    document.getElementById("confirmCard").showModal();
+  } else {
+    startGame();
+  }
+}
+
+function startGame() {
+  closeEndCard();
+  document.getElementById("confirmCard").close();
   dailyDate = "";
   applySettings();
   showNumber(drawNumber());
@@ -179,9 +197,19 @@ function playDaily() {
 
 // The player's local date, as 2026-12-22
 function today() {
-  const now = new Date();
+  return dayString(new Date());
+}
+
+function dayString(date) {
   const pad = (part) => String(part).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function dayBefore(day) {
+  // Noon, so a clock change cannot skip a day
+  const date = new Date(`${day}T12:00`);
+  date.setDate(date.getDate() - 1);
+  return dayString(date);
 }
 
 // event.detail is 0 when a button is pressed with the keyboard
@@ -407,14 +435,25 @@ function readStats() {
 }
 
 function recordResult(score, won) {
-  const { played, total, streak } = readStats();
-  writeStored(statsKey(), { played: played + 1, total: total + score, streak: won ? streak + 1 : 0 });
+  const { played, total, streak, days = 0, lastDay } = readStats();
+  const stats = { played: played + 1, total: total + score, streak: won ? streak + 1 : 0 };
+  if (dailyDate) {
+    stats.days = lastDay == dayBefore(dailyDate) ? days + 1 : 1;
+    stats.lastDay = dailyDate;
+  }
+  writeStored(statsKey(), stats);
 }
 
 function statsText() {
-  const { played, total, streak } = readStats();
+  const { played, total, streak, days, lastDay } = readStats();
   const average = played ? Math.round((total / played) * 10) / 10 : 0;
-  return `Played ${played} · Average ${average} · Win streak ${streak}`;
+  const text = `Played ${played} · Average ${average} · Win streak ${streak}`;
+  if (!dailyDate) {
+    return text;
+  }
+  // Today's challenge can still be played, so yesterday keeps the streak alive
+  const alive = lastDay == today() || lastDay == dayBefore(today());
+  return `${text} · Day streak ${alive ? days : 0}`;
 }
 
 function showHelp() {

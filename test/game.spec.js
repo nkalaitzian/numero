@@ -1,3 +1,4 @@
+/* global RELEASES */
 const { test, expect } = require("@playwright/test");
 
 let errors;
@@ -27,6 +28,7 @@ async function start(page, numbers, { rows = 10, max = 1000 } = {}) {
   await page.selectOption("#maxNumberSelect", String(max));
   await queue(page, numbers, max);
   await page.click("#newGameButton");
+  if (await page.locator("#confirmCard").isVisible()) await page.click("#discardButton");
 }
 
 const place = (page, row) => page.click(`#spotButton${row}`);
@@ -599,10 +601,11 @@ test("the volume bar works from the keyboard", async ({ page }) => {
 test.describe("what's new", () => {
   const button = "#newsButton";
 
-  test("a returning player has one release to read, until the card is opened", async ({ page }) => {
-    await expect(page.locator(button)).toHaveAccessibleName("What's new, 1 unread");
+  test("a returning player has the newer releases to read, until the card is opened", async ({ page }) => {
+    const unread = await page.evaluate(() => RELEASES.findIndex((release) => release.version == "1.7"));
+    await expect(page.locator(button)).toHaveAccessibleName(`What's new, ${unread} unread`);
     await page.click(button);
-    await expect(page.locator("#newsList article.unread")).toHaveCount(1);
+    await expect(page.locator("#newsList article.unread")).toHaveCount(unread);
     await expect(page.locator("#newsList .earlier")).toBeVisible();
     await page.click("#closeNewsButton");
     await expect(page.locator(button)).toHaveText("What's new");
@@ -618,4 +621,55 @@ test.describe("what's new", () => {
     await page.click("#closeHelpButton");
     await expect(page.locator(button)).toHaveText("What's new");
   });
+});
+
+test("leaving the daily challenge brings back the free game it interrupted", async ({ page }) => {
+  await start(page, [500, 600]);
+  await place(page, 5);
+  await page.click("#dailyButton");
+  await playOut(page);
+  await page.click("#playAgainButton");
+  await expect(page.locator("#rngText")).toHaveText("600");
+  expect((await board(page)).filter(Boolean)).toEqual([500]);
+  await expect(page.locator("#confirmCard")).toBeHidden();
+});
+
+test("New Game asks before throwing away a game in progress", async ({ page }) => {
+  await start(page, [500, 600]);
+  await place(page, 5);
+  await page.click("#newGameButton");
+  await page.click("#keepButton");
+  await expect(page.locator("#rngText")).toHaveText("600");
+  expect((await board(page)).filter(Boolean)).toEqual([500]);
+  await queue(page, [321]);
+  await page.click("#newGameButton");
+  await page.click("#discardButton");
+  await expect(page.locator("#rngText")).toHaveText("321");
+  expect((await board(page)).filter(Boolean)).toEqual([]);
+});
+
+test("the day streak counts daily challenges finished on days in a row", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 31, 12) });
+  await page.reload();
+  const finishOn = async (date) => {
+    await page.clock.setSystemTime(date);
+    await page.click("#dailyButton");
+    await playOut(page);
+    await page.clock.runFor(2000);
+    await expect(page.locator("#endCard")).toBeVisible();
+    const text = await page.locator("#endStats").textContent();
+    await page.click("#seeBoardButton");
+    return text;
+  };
+  expect(await finishOn(new Date(2026, 11, 31, 12))).toContain("Day streak 1");
+  expect(await finishOn(new Date(2027, 0, 1, 12))).toContain("Day streak 2");
+  // A missed day ends the streak
+  await page.clock.setSystemTime(new Date(2027, 0, 3, 12));
+  await page.click("#dailyButton");
+  await page.click("#helpButton");
+  await expect(page.locator("#helpStats")).toContainText("Day streak 0");
+  await page.click("#closeHelpButton");
+  await playOut(page);
+  await page.clock.runFor(2000);
+  await expect(page.locator("#endStats")).toContainText("Day streak 1");
 });

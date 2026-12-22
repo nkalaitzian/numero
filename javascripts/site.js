@@ -192,6 +192,26 @@ function filledCount() {
   return spots.filter(Boolean).length;
 }
 
+// How many rows a simple player fills with these numbers. It puts each one where the hints
+// would: as far down the open rows as the number is between the ones placed around them.
+function computerScore(numbers, rows, highest) {
+  const board = new Array(rows).fill(0);
+  let skipUsed = false;
+  for (const number of numbers) {
+    const open = openRows(board, number);
+    if (open.length) {
+      const low = board[open[0] - 1] || 0;
+      const high = board[open.at(-1) + 1] || highest + 1;
+      board[open[Math.floor(((number - low - 1) / (high - low - 1)) * open.length)]] = number;
+    } else if (skipUsed) {
+      break;
+    } else {
+      skipUsed = true;
+    }
+  }
+  return board.filter(Boolean).length;
+}
+
 // ---- Turns ----
 
 function newGame() {
@@ -868,6 +888,7 @@ function showEndCard(title, detail) {
   document.getElementById("endDetail").textContent = detail;
   document.getElementById("endScore").innerHTML = scoreMarkup();
   document.getElementById("endStats").textContent = statsText();
+  showRival();
   document.getElementById("shareButton").hidden = !dailyDate;
   document.getElementById("shareButton").textContent = "Share";
   if (dailyDate) {
@@ -876,6 +897,17 @@ function showEndCard(title, detail) {
   }
   document.getElementById("playAgainButton").textContent = dailyDate ? "Free play" : "Play again";
   cardTimer = setTimeout(() => document.getElementById("endCard").showModal(), CARD_DELAY);
+}
+
+// The computer can only play the same numbers when they are known from a seed
+function showRival() {
+  const rival = document.getElementById("endRival");
+  const seed = dailyDate || challenge;
+  rival.hidden = !seed;
+  if (seed) {
+    const score = computerScore(seededNumbers(seed, spots.length, maxNumber), spots.length, maxNumber);
+    rival.textContent = `The computer got ${score}/${spots.length} with these numbers.`;
+  }
 }
 
 function closeEndCard() {

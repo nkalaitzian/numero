@@ -321,14 +321,19 @@ function updateScore(newScore) {
   }
 }
 
+function labelDarkModeButton(label) {
+  darkModeButton.setAttribute('aria-label', label);
+  darkModeButton.title = label;
+}
+
 function darkModeToggle() {
   var element = document.body;
   element.classList.toggle("dark-mode");
   if (Array.prototype.slice.call(element.classList).includes('dark-mode')) {
-    darkModeButton.innerHTML = 'Light Mode';
+    labelDarkModeButton('Switch to light mode');
     setCookie('darkMode', 'on');
   } else {
-    darkModeButton.innerHTML = 'Dark Mode';
+    labelDarkModeButton('Switch to dark mode');
     setCookie('darkMode', 'off');
   }
 }

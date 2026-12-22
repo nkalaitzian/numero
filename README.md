@@ -23,6 +23,10 @@ Fill every row and you win. If a number has no row to go in, the game is over.
 
 **What's new**, at the bottom of the page, lists what changed since your last visit.
 
+## Challenge a friend
+
+Press **Challenge a friend** to start a game and get a link to it. Whoever opens the link plays the same numbers in the same order, with the same rows and number range. Press it again during the game to send the link once more.
+
 ## Daily challenge
 
 Press **Daily** to play the day's challenge: 20 rows, numbers 1 to 1000, and everyone gets the same numbers in the same order. You get one attempt a day, and **Free play** or **New Game** takes you back to the game you left. When it ends, **Share** a picture of your score and which rows you filled.

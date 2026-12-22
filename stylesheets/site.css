@@ -438,6 +438,15 @@ td {
   color: var(--ink);
   padding: 12px 18px; }
 
+#challengeButton {
+  background: none;
+  color: var(--muted);
+  font-weight: 400;
+  padding: 4px;
+  text-decoration: underline; }
+  #challengeButton:hover {
+    color: var(--ink); }
+
 .hidden {
   display: none; }
 
@@ -543,9 +552,13 @@ a {
     margin-bottom: 4px; }
 
   .toggles {
+    align-items: center;
+    flex-direction: column;
+    gap: 2px;
     grid-column: 1;
     grid-row: 3;
-    margin: 0; }
+    margin: 4px 0 0;
+    white-space: nowrap; }
 
   .header-actions {
     gap: 6px; }

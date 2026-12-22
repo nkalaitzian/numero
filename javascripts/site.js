@@ -8,6 +8,8 @@ const CARD_DELAY = 1800;
 const DAILY_ROWS = 20;
 const DAILY_MAX = 1000;
 const GAME_URL = "https://nkalaitzian.github.io/numero/";
+// Tone loudness for muted, low, medium and high
+const GAINS = [0, 0.03, 0.08, 0.16];
 
 // Page elements, looked up once the page has loaded
 let numberTile = null;
@@ -23,6 +25,8 @@ let lost = false;
 let skipped = 0;
 let showHints = true;
 let soundOn = true;
+// The loudness picked, 1 to 3, kept while muted
+let soundLevel = 2;
 let audio = null;
 // The date of the daily challenge being played, or "" in free play
 let dailyDate = "";
@@ -41,9 +45,11 @@ window.onload = function () {
   }
 
   document.getElementById("helpButton").addEventListener("click", showHelp);
-  document.getElementById("soundToggle").addEventListener("change", toggleSound);
+  document.getElementById("muteButton").addEventListener("click", toggleSound);
+  document.getElementById("volumeSlider").addEventListener("input", changeVolume);
   soundOn = getCookie("sound") != "off";
-  document.getElementById("soundToggle").checked = soundOn;
+  soundLevel = Number(getCookie("volume")) || soundLevel;
+  showVolume();
   // The settings cookie is written on every visit, so it marks someone who has played
   const firstVisit = !readStored("seenHelp") && !getCookie("listSize");
 
@@ -426,7 +432,7 @@ function playSound(notes, vibration) {
     const tone = audio.createOscillator();
     const volume = audio.createGain();
     tone.frequency.value = frequency;
-    volume.gain.setValueAtTime(0.08, start);
+    volume.gain.setValueAtTime(GAINS[soundLevel], start);
     volume.gain.exponentialRampToValueAtTime(0.001, start + 0.1);
     tone.connect(volume).connect(audio.destination);
     tone.start(start);
@@ -434,9 +440,34 @@ function playSound(notes, vibration) {
   });
 }
 
-function toggleSound(event) {
-  soundOn = event.target.checked;
+function toggleSound() {
+  soundOn = !soundOn;
   setCookie("sound", soundOn ? "on" : "off");
+  showVolume();
+}
+
+// Sliding to 0 mutes, and leaves the level to come back to
+function changeVolume(event) {
+  const level = Number(event.target.value);
+  soundOn = level > 0;
+  if (soundOn) {
+    soundLevel = level;
+    setCookie("volume", level);
+  }
+  setCookie("sound", soundOn ? "on" : "off");
+  showVolume();
+}
+
+function showVolume() {
+  const level = soundOn ? soundLevel : 0;
+  const slider = document.getElementById("volumeSlider");
+  slider.value = level;
+  slider.setAttribute("aria-valuetext", ["Muted", "Low", "Medium", "High"][level]);
+  document.querySelector(".volume").dataset.level = level;
+  const button = document.getElementById("muteButton");
+  const label = soundOn ? "Mute" : "Unmute";
+  button.setAttribute("aria-label", label);
+  button.title = label;
 }
 
 // ---- Keyboard ----

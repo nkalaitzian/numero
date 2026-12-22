@@ -89,6 +89,65 @@ button:focus-visible, select:focus-visible, a:focus-visible {
   outline: 3px solid var(--action);
   outline-offset: 2px; }
 
+/* A round button that stretches into a volume bar, over the buttons to its right */
+.volume {
+  flex-shrink: 0;
+  height: 44px;
+  position: relative;
+  width: 44px; }
+
+.volume-bar {
+  align-items: center;
+  background: var(--slot);
+  border-radius: 22px;
+  display: flex;
+  height: 44px;
+  left: 0;
+  position: absolute;
+  top: 0;
+  z-index: 2; }
+
+#muteButton {
+  background: none;
+  border-radius: 50%;
+  color: var(--ink);
+  height: 44px;
+  padding: 10px;
+  width: 44px; }
+  #muteButton svg {
+    display: block; }
+
+#volumeSlider {
+  accent-color: var(--action);
+  cursor: pointer;
+  margin: 0;
+  opacity: 0;
+  width: 0;
+  transition: width 0.2s, margin 0.2s, opacity 0.2s; }
+
+/* :active keeps it open while dragging past the edge */
+.volume:is(:hover, :active, :has(:focus-visible)) {
+  .volume-bar {
+    box-shadow: 0 4px 16px rgb(10 14 40 / 0.25); }
+  #volumeSlider {
+    margin-right: 16px;
+    opacity: 1;
+    width: 110px; }
+  /* Open, the icon is the mute button */
+  .wave-low, .wave-med, .wave-high {
+    display: none; }
+  .mute-cross {
+    display: inline; } }
+
+.mute-cross,
+.volume[data-level="0"] :is(.wave-low, .wave-med, .wave-high),
+.volume[data-level="1"] :is(.wave-med, .wave-high),
+.volume[data-level="2"] .wave-high {
+  display: none; }
+
+.volume[data-level="0"] .mute-cross {
+  display: inline; }
+
 #darkModeToggleButton {
   background: var(--slot);
   border-radius: 50%;
@@ -402,9 +461,6 @@ a {
     margin-bottom: 4px; }
 
   .toggles {
-    align-items: center;
-    flex-direction: column;
-    gap: 2px;
     grid-column: 1;
     grid-row: 3;
     margin: 0; }

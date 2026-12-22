@@ -23,6 +23,22 @@
       <img class="logo logo-dark" src="images/logo/svg/horizontal-dark.svg" alt="Numero" width="188" height="60">
     </h2>
     <div class="header-actions">
+    <div class="volume" data-level="2">
+      <div class="volume-bar">
+        <button id="muteButton" aria-label="Mute" title="Mute">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor" />
+            <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path class="wave-low" d="M15 9.5a3.5 3.5 0 0 1 0 5" />
+              <path class="wave-med" d="M17 7a7 7 0 0 1 0 10" />
+              <path class="wave-high" d="M19 4.5a10.5 10.5 0 0 1 0 15" />
+              <path class="mute-cross" d="M15.5 9.5l5 5M20.5 9.5l-5 5" />
+            </g>
+          </svg>
+        </button>
+        <input type="range" id="volumeSlider" min="0" max="3" step="1" value="2" aria-label="Volume">
+      </div>
+    </div>
     <button id="dailyButton" title="Daily challenge">Daily</button>
     <button id="helpButton" aria-label="How to play and stats" title="How to play and stats">?</button>
     <button id="darkModeToggleButton" aria-label="Switch to dark mode" title="Switch to dark mode">
@@ -63,7 +79,6 @@
     </div>
     <div class="toggles">
       <label><input type="checkbox" id="hintsToggle" checked> Hints</label>
-      <label><input type="checkbox" id="soundToggle" checked> Sound</label>
     </div>
     <div class="actions">
       <button id="newGameButton">New Game</button>

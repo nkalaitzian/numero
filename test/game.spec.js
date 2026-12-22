@@ -555,9 +555,43 @@ test("placing and losing make sounds and vibrate, unless muted", async ({ page }
   const [tones, buzzes] = await heard();
   await place(page, 5);
   expect(await heard()).toEqual([tones + 1, buzzes + 1]);
-  await page.uncheck("#soundToggle");
+  await page.click("#muteButton");
   await place(page, 10);
   expect(await heard()).toEqual([tones + 1, buzzes + 1]);
   await page.reload();
-  await expect(page.locator("#soundToggle")).not.toBeChecked();
+  await expect(page.locator("#volumeSlider")).toHaveValue("0");
+});
+
+test("the volume bar opens on hover, and remembers the level through muting", async ({ page }) => {
+  const volume = page.locator(".volume");
+  const slider = page.locator("#volumeSlider");
+  await expect(volume).toHaveAttribute("data-level", "2");
+  await expect(slider).toHaveCSS("width", "0px");
+  await page.hover("#muteButton");
+  await expect(slider).toHaveCSS("width", "110px");
+  await slider.fill("3");
+  await page.click("#muteButton");
+  await expect(volume).toHaveAttribute("data-level", "0");
+
+  // A mouse click does not hold the bar open once the pointer leaves
+  await page.mouse.move(0, 500);
+  await expect(slider).toHaveCSS("width", "0px");
+
+  await page.reload();
+  await expect(volume).toHaveAttribute("data-level", "0");
+  await page.click("#muteButton");
+  await expect(volume).toHaveAttribute("data-level", "3");
+
+  await slider.fill("0");
+  await expect(volume).toHaveAttribute("data-level", "0");
+  await page.click("#muteButton");
+  await expect(volume).toHaveAttribute("data-level", "3");
+});
+
+test("the volume bar works from the keyboard", async ({ page }) => {
+  await page.locator("#muteButton").focus();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#volumeSlider")).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator(".volume")).toHaveAttribute("data-level", "1");
 });

@@ -1,15 +1,21 @@
 # Numero
 
-The goal of the game is to generate random numbers (between 1-1000 by default) and add them in correct numerical order in a list of 20 items by default. Both can be changed before starting a new game.
+A small number-sorting game for your browser. Fill the whole list with random numbers, in order, without getting stuck.
 
-Your best score for each list size and number range, and any ongoing game, are saved in your browser.
+**[Play Numero](https://nkalaitzian.github.io/numero/)**
 
-## TODOs
-- [x] Make the game smarter
-  - [x] Disable invalid cells
-  - [x] Declare victory or defeat
-  - [x] Make the game dynamic
-    - [x] Set the size of the list (from the default 20)
-    - [x] Set the maximum size of the RNG
-- [x] Make the game look good-er
-  - [x] Add Dark Mode
+## How to play
+
+1. Click **New Game** to draw a random number.
+2. Pick a row for it. The list must run from lowest at the top to highest at the bottom, and the rows you can use light up.
+3. A new number is drawn each time you place one. Placed numbers can't be moved, so leave room for what might come next.
+
+Fill every row and you win. If a number has no row to go in, the game is over.
+
+## Make it easier or harder
+
+The standard game has 20 rows and numbers from 1 to 1000. You can choose 10 to 30 rows, and a highest number from 100 to 5000. Fewer rows make an easier game. Changes apply when you start a new game.
+
+## Your progress
+
+Your best score for each combination of settings is saved in your browser. So is a game in progress: close the page, and you can carry on when you come back.

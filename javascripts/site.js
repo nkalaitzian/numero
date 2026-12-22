@@ -4,7 +4,6 @@ window.onload = function () {
   init();
 };
 
-let titleParagraph = null;
 let rngText = null;
 let rngLabel = null;
 let spotButtons = [];
@@ -18,13 +17,11 @@ let darkModeButton = null;
 function init() {
   rngText = document.getElementById("rngText");
   rngLabel = document.getElementById("rngLabel");
-  titleParagraph = document.getElementById("titleParagraph");
   darkModeButton = document.getElementById('darkModeToggleButton');
   darkModeButton.addEventListener('click', darkModeToggle);
   if (getCookie('darkMode') == 'on') {
     darkModeToggle();
   }
-  titleParagraph.innerHTML = "Numbers Game";
   const savedGame = readStored("game");
   restoreSetting("listSize", savedGame ? savedGame.listSize : getCookie("listSize"));
   restoreSetting("maxNumber", savedGame ? savedGame.maxNumber : getCookie("maxNumber"));
@@ -338,7 +335,6 @@ function darkModeToggle() {
 
 function newGame() {
   applySettings();
-  titleParagraph.innerHTML = "Numbers Game";
   assignedNumbers = [];
   lost = false;
   generateAndAssignRng();

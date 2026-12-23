@@ -792,6 +792,9 @@ test.describe("challenge a friend", () => {
 test("a shared link has a title, description and picture", async ({ page, request }) => {
   const content = (name) => page.locator(`meta[property="og:${name}"]`).getAttribute("content");
   expect(await content("title")).toBe("Numero");
+  expect(await content("image:alt")).toBeTruthy();
+  // With og:url, Facebook would treat a challenge link as the plain game
+  await expect(page.locator('meta[property="og:url"]')).toHaveCount(0);
   expect(await content("description")).toBeTruthy();
   const image = await content("image");
   expect((await request.get(new URL(image).pathname.replace("/numero", ""))).ok()).toBe(true);
